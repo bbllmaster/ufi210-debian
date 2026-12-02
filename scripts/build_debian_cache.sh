@@ -459,12 +459,16 @@ case "$SUITE" in
     bookworm) ADBD_RELEASE="${SUITE}-backports" ;;
     trixie) ADBD_RELEASE="$SUITE" ;;
 esac
+case "$SUITE" in
+    bookworm) NETWORK_MANAGER_L10N="" ;;
+    trixie) NETWORK_MANAGER_L10N="network-manager-l10n" ;;
+esac
 log "安装 NetworkManager、Wi-Fi/AP、MPSS/QRTR 和 Debian adbd armhf"
 chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
     "export DEBIAN_FRONTEND=noninteractive; apt-get update; \
     apt-get install -y --no-install-recommends \
         hostapd iw libpam-systemd libqmi-utils locales modemmanager network-manager nftables qrtr-tools \
-        rfkill rmtfs systemd-timesyncd usr-is-merged wireless-regdb wpasupplicant; \
+        rfkill rmtfs systemd-timesyncd usr-is-merged wireless-regdb wpasupplicant ${NETWORK_MANAGER_L10N}; \
     apt-get install -y --no-install-recommends -t ${ADBD_RELEASE} adbd"
 
 perl_build_packages="$(chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \

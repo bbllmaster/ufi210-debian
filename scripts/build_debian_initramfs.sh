@@ -89,6 +89,10 @@ copy_rootfs_runtime() {
     fi
 }
 
+optional_runtime_libs=()
+if [[ -e "$ROOTFS/lib/arm-linux-gnueabihf/libcap.so.2" ]]; then
+    optional_runtime_libs+=(/lib/arm-linux-gnueabihf/libcap.so.2)
+fi
 for runtime_path in \
     /usr/sbin/dmsetup \
     /lib/ld-linux-armhf.so.3 \
@@ -97,7 +101,8 @@ for runtime_path in \
     /lib/arm-linux-gnueabihf/libselinux.so.1 \
     /lib/arm-linux-gnueabihf/libudev.so.1 \
     /lib/arm-linux-gnueabihf/libm.so.6 \
-    /lib/arm-linux-gnueabihf/libpcre2-8.so.0; do
+    /lib/arm-linux-gnueabihf/libpcre2-8.so.0 \
+    "${optional_runtime_libs[@]}"; do
     copy_rootfs_runtime "$runtime_path"
 done
 

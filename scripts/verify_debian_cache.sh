@@ -571,7 +571,12 @@ python3 "$INODE_TIME_TOOL" verify "$IMAGE" "$PROJECT_SOURCE_DATE_EPOCH" \
     || die "ext4 inode 时间字段未归一化"
 os_release="$(debugfs -R 'cat /usr/lib/os-release' "$IMAGE" 2>/dev/null)"
 grep -q '^ID=debian$' <<<"$os_release" || die "ext4 内不是 Debian"
-grep -q 'VERSION_ID="12"' <<<"$os_release" || die "ext4 内不是 Debian 12"
+case "$SUITE" in
+    bookworm) EXPECTED_DEBIAN_VERSION=12 ;;
+    trixie) EXPECTED_DEBIAN_VERSION=13 ;;
+esac
+grep -q "VERSION_ID=\"$EXPECTED_DEBIAN_VERSION\"" <<<"$os_release" \
+    || die "ext4 内不是 Debian $EXPECTED_DEBIAN_VERSION"
 hostname_text="$(debugfs -R 'cat /etc/hostname' "$IMAGE" 2>/dev/null)"
 [[ "$hostname_text" == "ufi210" ]] || die "ext4 内主机名不是 ufi210"
 hosts_text="$(debugfs -R 'cat /etc/hosts' "$IMAGE" 2>/dev/null)"
@@ -666,10 +671,14 @@ grep -Fq 'create <dev_name>' "$tmp_dir/initramfs-dmsetup-help.txt" \
     || die "initramfs 缺少 ARM 动态加载器链接"
 for runtime_path in \
     lib/arm-linux-gnueabihf/ld-linux-armhf.so.3 \
-    lib/arm-linux-gnueabihf/libpcre2-8.so.0.11.2 \
-    lib/arm-linux-gnueabihf/libudev.so.1.7.5; do
-    [[ -f "$tmp_dir/initramfs-root/$runtime_path" ]] \
-        || die "initramfs dmsetup 运行库链接目标缺失：/$runtime_path"
+    lib/arm-linux-gnueabihf/libpcre2-8.so.0 \
+    lib/arm-linux-gnueabihf/libudev.so.1; do
+    [[ -e "$tmp_dir/initramfs-root/$runtime_path" ]] \
+        || die "initramfs dmsetup 运行库缺失：/$runtime_path"
+    if [[ -L "$tmp_dir/initramfs-root/$runtime_path" ]]; then
+        [[ -f "$(readlink -f "$tmp_dir/initramfs-root/$runtime_path")" ]] \
+            || die "initramfs dmsetup 运行库链接目标缺失：/$runtime_path"
+    fi
 done
 cmp -s "$tmp_dir/initramfs-root/system/bin/reboot" \
     <(tar -xJOf "$ROOTFS_TARBALL" ./system/bin/reboot) \
