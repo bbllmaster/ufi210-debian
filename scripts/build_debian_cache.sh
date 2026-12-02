@@ -5,7 +5,7 @@ export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 BUILD_DIR="${BUILD_DIR:-$PROJECT_ROOT/.build/debian-cache}"
-SUITE="${DEBIAN_SUITE:-bookworm}"
+SUITE="${DEBIAN_SUITE:-trixie}"
 case "$SUITE" in
     bookworm|trixie) ;;
     *) printf '错误：DEBIAN_SUITE 只允许 bookworm 或 trixie：%s\n' "$SUITE" >&2; exit 1 ;;

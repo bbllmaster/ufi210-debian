@@ -4,7 +4,7 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SUITE="${DEBIAN_SUITE:-bookworm}"
+SUITE="${DEBIAN_SUITE:-trixie}"
 MODE="${1:-workspace}"
 TARGET="${2:-$PROJECT_ROOT}"
 

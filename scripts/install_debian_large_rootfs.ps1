@@ -13,7 +13,7 @@ param(
     [int]$FastbootTimeoutSeconds = 45,
     [string]$DeviceIp = "192.168.68.1",
     [ValidateSet("bookworm", "trixie")]
-    [string]$DebianSuite = "bookworm",
+    [string]$DebianSuite = "trixie",
     [string]$OutputRoot = ""
 )
 

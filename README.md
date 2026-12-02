@@ -1,7 +1,7 @@
 # Debian for UFI210(msm8909)
 
-本项目为 Qualcomm MSM8909 / Snapdragon 210 随身 WiFi 构建 Debian 12 Bookworm
-`armhf` 无头固件。GitHub 仓库名称为 `3899/ufi210-debian`。
+本项目为 Qualcomm MSM8909 / Snapdragon 210 随身 WiFi 构建 Debian 13 Trixie
+`armhf` 无头固件，同时保留 Debian 12 Bookworm 构建路径。GitHub 仓库名称为 `3899/ufi210-debian`。
 
 当前完成实机验证的硬件目标为：
 
@@ -34,7 +34,7 @@ RAM、电源、USB、WCNSS 和 MPSS，再为对应硬件建立独立 target。
 
 ## 当前能力
 
-- Linux `7.0.0-msm8909`、Debian 12 Bookworm `armhf`、systemd。
+- Linux `7.0.0-msm8909`、Debian 13 Trixie `armhf`（默认，可切 Bookworm）、systemd。
 - Debian 官方运行时软件源、`ca-certificates` 和 `curl`。
 - 原厂 aboot 通过 QCDT v3 直接启动，无需 lk2nd。
 - Debian 根文件系统通过 `dm-linear` 顺序使用 `system + cache + userdata`，容量为
@@ -117,18 +117,18 @@ bash scripts/build_debian_large_rootfs_reproducibly.sh
 
 ```text
 out/mainline/kernel/qcom-msm8909-zu02-dw01.dtb
-out/mainline/bookworm/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-system.img
-out/mainline/bookworm/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-cache.img
-out/mainline/bookworm/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-userdata.img
-out/mainline/bookworm/debian-large-rootfs/boot-debian-large-rootfs.img
-out/mainline/bookworm/debian-large-rootfs/BUILD-MANIFEST.txt
-out/mainline/bookworm/debian-large-rootfs/REPRODUCIBILITY.txt
+out/mainline/trixie/debian-large-rootfs/debian-trixie-armhf-large-rootfs-system.img
+out/mainline/trixie/debian-large-rootfs/debian-trixie-armhf-large-rootfs-cache.img
+out/mainline/trixie/debian-large-rootfs/debian-trixie-armhf-large-rootfs-userdata.img
+out/mainline/trixie/debian-large-rootfs/boot-debian-large-rootfs.img
+out/mainline/trixie/debian-large-rootfs/BUILD-MANIFEST.txt
+out/mainline/trixie/debian-large-rootfs/REPRODUCIBILITY.txt
 ```
 
-切换 Debian 版本时设置 `DEBIAN_SUITE`，默认仍为 `bookworm`：
+默认构建 Debian 13；需要 Debian 12 时显式指定 `DEBIAN_SUITE`：
 
 ```sh
-DEBIAN_SUITE=trixie bash scripts/build_firmware.sh
+DEBIAN_SUITE=bookworm bash scripts/build_firmware.sh
 ```
 
 两个 suite 的产物分别落在 `out/mainline/<suite>/` 下，互不覆盖。

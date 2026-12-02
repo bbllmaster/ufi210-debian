@@ -4,7 +4,7 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-SUITE="${DEBIAN_SUITE:-bookworm}"
+SUITE="${DEBIAN_SUITE:-trixie}"
 OUT_DIR="${OUT_DIR:-$PROJECT_ROOT/out/mainline/$SUITE/debian-cache}"
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
 KERNEL_DIR="$PROJECT_ROOT/out/mainline/kernel"

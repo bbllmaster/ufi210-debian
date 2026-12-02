@@ -237,7 +237,7 @@ def verify_kernel_tree(kernel_root: Path, project_root: Path) -> None:
 
 
 def verify_release(
-    project_root: Path, out_root: Path, version: str, suite: str = "bookworm"
+    project_root: Path, out_root: Path, version: str, suite: str = "trixie"
 ) -> None:
     if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z._-]*", version):
         raise ReleaseVerificationError("invalid release version")
@@ -369,7 +369,7 @@ def main() -> int:
     parser.add_argument("--out-root", type=Path)
     parser.add_argument(
         "--suite",
-        default=os.environ.get("DEBIAN_SUITE", "bookworm"),
+        default=os.environ.get("DEBIAN_SUITE", "trixie"),
         help="Debian suite (bookworm/trixie)",
     )
     arguments = parser.parse_args()
