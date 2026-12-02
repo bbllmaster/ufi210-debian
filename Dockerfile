@@ -19,10 +19,12 @@ RUN apt-get update \
         file \
         flex \
         g++-arm-linux-gnueabihf \
+        gcc \
         gcc-arm-none-eabi=15:10.3-2021.07-4 \
         gcc-arm-linux-gnueabihf \
         git \
         kmod \
+        libc6-dev \
         libelf-dev \
         libssl-dev \
         lz4 \
