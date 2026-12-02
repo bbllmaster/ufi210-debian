@@ -27,6 +27,7 @@ ROOT_PASSWORD="${ROOT_PASSWORD:-simadmin}"
 IMAGE_SIZE_MB="${IMAGE_SIZE_MB:-255}"
 DATA_IMAGE_SIZE_MB="${DATA_IMAGE_SIZE_MB:-64}"
 FORCE="${FORCE:-0}"
+PACKAGE_CACHE_DIR="${PACKAGE_CACHE_DIR:-$PROJECT_ROOT/out/cache/debian-$SUITE}"
 KERNEL_RELEASE="7.0.0-msm8909"
 MIN_ROOTFS_FREE_BYTES=33554432
 DATA_PARTITION_SIZE=1928314368
@@ -416,6 +417,7 @@ EOF
 chmod 0755 "$retry_bin/wget"
 
 base_packages="systemd-sysv,udev,dbus,kmod,busybox-static,openssh-server,iproute2,netbase,iputils-ping,dnsmasq,ca-certificates,curl,procps,util-linux,e2fsprogs,dmsetup"
+mkdir -p "$PACKAGE_CACHE_DIR/debootstrap" "$PACKAGE_CACHE_DIR/apt"
 log "debootstrap Debian $SUITE armhf 最小 rootfs"
 PATH="$retry_bin:$PATH" debootstrap \
     --foreign \
@@ -423,6 +425,7 @@ PATH="$retry_bin:$PATH" debootstrap \
     --variant=minbase \
     --keyring="$DEBIAN_KEYRING" \
     --force-check-gpg \
+    --cache-dir="$PACKAGE_CACHE_DIR/debootstrap" \
     --include="$base_packages" \
     "$SUITE" "$ROOTFS" "$MIRROR"
 
@@ -463,6 +466,14 @@ case "$SUITE" in
     bookworm) NETWORK_MANAGER_L10N="" ;;
     trixie) NETWORK_MANAGER_L10N="network-manager-l10n" ;;
 esac
+mkdir -p "$ROOTFS/var/cache/apt/archives"
+cached_debs=0
+for cached_deb in "$PACKAGE_CACHE_DIR/apt/"*.deb; do
+    [[ -e "$cached_deb" ]] || continue
+    cp -n "$cached_deb" "$ROOTFS/var/cache/apt/archives/"
+    cached_debs=$((cached_debs + 1))
+done
+log "复用 Debian 包缓存：$cached_debs 个 deb（$PACKAGE_CACHE_DIR/apt）"
 log "安装 NetworkManager、Wi-Fi/AP、MPSS/QRTR 和 Debian adbd armhf"
 chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
     "export DEBIAN_FRONTEND=noninteractive; apt-get update; \
@@ -470,6 +481,9 @@ chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
         hostapd iw libpam-systemd libqmi-utils locales modemmanager network-manager nftables qrtr-tools \
         rfkill rmtfs systemd-timesyncd usr-is-merged wireless-regdb wpasupplicant ${NETWORK_MANAGER_L10N}; \
     apt-get install -y --no-install-recommends -t ${ADBD_RELEASE} adbd"
+
+find "$ROOTFS/var/cache/apt/archives" -maxdepth 1 -name '*.deb' \
+    -exec cp -n {} "$PACKAGE_CACHE_DIR/apt/" \;
 
 perl_build_packages="$(chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
     "dpkg-query -W -f='\${Package}\n' 2>/dev/null | grep -E '^(perl|libperl5\.[0-9]+|perl-modules-[0-9.]+)$' | tr '\n' ' '" || true)"

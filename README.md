@@ -133,6 +133,9 @@ DEBIAN_SUITE=bookworm bash scripts/build_firmware.sh
 
 两个 suite 的产物分别落在 `out/mainline/<suite>/` 下，互不覆盖。
 
+Debian 软件包缓存在 `out/cache/debian-<suite>/`（debootstrap 基础包与 apt 归档），
+重复构建时直接复用，不改变产物字节。可用 `PACKAGE_CACHE_DIR` 指定其他目录。
+
 ## 静态验收
 
 ```sh
