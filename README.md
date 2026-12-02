@@ -136,6 +136,18 @@ DEBIAN_SUITE=bookworm bash scripts/build_firmware.sh
 Debian 软件包缓存在 `out/cache/debian-<suite>/`（debootstrap 基础包与 apt 归档），
 重复构建时直接复用，不改变产物字节。可用 `PACKAGE_CACHE_DIR` 指定其他目录。
 
+### 设备目标
+
+每台设备的原厂输入放在 `resource/backup/<target>/`，板级参数在 `targets/<target>.conf`。
+构建时用 `TARGET` 选择，默认 `zu02-dw01`：
+
+```bash
+TARGET=zu02-dw01 bash build.sh
+TARGET=jz04_v21  bash build.sh
+```
+
+当前目标：`zu02-dw01`（ZU02_main_v1.1）、`jz04_v21`（原厂 msm8909-pm8909-mtp DTB）。
+
 ## 静态验收
 
 ```sh

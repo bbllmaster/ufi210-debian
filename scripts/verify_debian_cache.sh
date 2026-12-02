@@ -37,6 +37,14 @@ USB_MANAGEMENT_CONF="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/conf.d/10-u
 WIFI_MAC_CONF="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/conf.d/20-ufi210-wifi-mac.conf"
 TARGET="${TARGET:-zu02-dw01}"
 RESOURCE_BACKUP="$PROJECT_ROOT/resource/backup/$TARGET"
+TARGET_CONF="$PROJECT_ROOT/targets/${TARGET}.conf"
+if [[ -f "$TARGET_CONF" ]]; then
+    . "$TARGET_CONF"
+fi
+: "${QCDT_COUNT:=30}"
+: "${DTB_MODEL:=DW01 (ZU02_main_v1.1)}"
+: "${DTB_COMPAT:=zu02,dw01}"
+export QCDT_COUNT DTB_MODEL DTB_COMPAT
 WCNSS_FIRMWARE_DIR="$RESOURCE_BACKUP/0.modem/image"
 MPSS_FIRMWARE_DIR="$RESOURCE_BACKUP/0.modem/image"
 WCNSS_NV="$RESOURCE_BACKUP/persist/WCNSS_qcom_wlan_nv.bin"
@@ -1325,14 +1333,18 @@ assert "rootfstype=ext4" in cmdline
 assert "rw" in cmdline
 assert "rootwait" in cmdline
 assert qcdt["magic"] == "QCDT"
+import os
+expected_count = int(os.environ.get("QCDT_COUNT", "30"))
+expected_model = os.environ.get("DTB_MODEL", "DW01 (ZU02_main_v1.1)")
+expected_compat = os.environ.get("DTB_COMPAT", "zu02,dw01")
 assert qcdt["version"] == 3
-assert qcdt["count"] == 30
-assert len(qcdt["entries"]) == 30
+assert qcdt["count"] == expected_count
+assert len(qcdt["entries"]) == expected_count
 assert all(entry["platform_id"] == 245 for entry in qcdt["entries"])
 assert all(entry["blob_index"] == 0 for entry in qcdt["entries"])
 assert len(dtbs) == 1
-assert dtbs[0]["root_props"]["model"] == ["DW01 (ZU02_main_v1.1)"]
-assert "zu02,dw01" in dtbs[0]["root_props"]["compatible"]
+assert dtbs[0]["root_props"]["model"] == [expected_model]
+assert expected_compat in dtbs[0]["root_props"]["compatible"]
 PY
 
 cmp -s "$tmp_dir/boot-analysis/ramdisk.img" "$INITRAMFS" \
