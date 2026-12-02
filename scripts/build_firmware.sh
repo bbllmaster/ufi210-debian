@@ -47,11 +47,13 @@ esac
 for command_name in mount mountpoint mknod python3 realpath sha256sum; do
     require_command "$command_name"
 done
+TARGET="${TARGET:-zu02-dw01}"
+RESOURCE_BACKUP="$PROJECT_ROOT/resource/backup/$TARGET"
 for required in \
-    "$PROJECT_ROOT/resource/backup/19.boot.img" \
-    "$PROJECT_ROOT/resource/backup/0.modem/image/modem.mdt" \
-    "$PROJECT_ROOT/resource/backup/0.modem/image/wcnss.mdt" \
-    "$PROJECT_ROOT/resource/backup/persist/WCNSS_qcom_wlan_nv.bin"; do
+    "$RESOURCE_BACKUP/19.boot.img" \
+    "$RESOURCE_BACKUP/0.modem/image/modem.mdt" \
+    "$RESOURCE_BACKUP/0.modem/image/wcnss.mdt" \
+    "$RESOURCE_BACKUP/persist/WCNSS_qcom_wlan_nv.bin"; do
     [[ -s "$required" ]] || die "缺少本机私有构建输入：$required"
 done
 

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 import struct
@@ -109,7 +110,7 @@ def main() -> None:
     parser.add_argument(
         "--stock-boot",
         type=Path,
-        default=project_root / "resource/backup/19.boot.img",
+        default=project_root / "resource" / "backup" / os.environ.get("TARGET", "zu02-dw01") / "19.boot.img",
     )
     parser.add_argument(
         "--dtb",

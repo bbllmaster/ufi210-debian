@@ -3,20 +3,29 @@
 本目录只保存构建所需的本机私有输入说明。设备分区备份、Qualcomm 固件、校准数据和身份数据
 不得提交到公开 Git 仓库，也不得打入公开源码发布包。
 
-`resource/backup/` 是当前 ZU02/DW01 随身 WiFi 的原始出厂固件备份，应作为只读的原厂恢复和
-硬件分析基线保存。当前实机 Android 与本目录内的原厂系统镜像不同；从当前实机临时读取的
-分区或属性不能自动视为原厂内容。
+`resource/backup/<target>/` 按设备分开保存原始出厂固件备份，互不覆盖，应作为只读的原厂恢复
+和硬件分析基线。当前实机 Android 与目录内的原厂系统镜像不同；从实机临时读取的分区或属性
+不能自动视为原厂内容。
 
 ## 目录布局
 
-构建 ZU02/DW01 候选固件前，由设备所有者自行准备：
+每个设备一个子目录，构建时用 `TARGET` 选择（默认 `zu02-dw01`）：
 
 ```text
-resource/backup/0.modem.fat
-resource/backup/0.modem/image/
-resource/backup/19.boot.img
-resource/backup/22.cache.img
-resource/backup/persist/WCNSS_qcom_wlan_nv.bin
+resource/backup/zu02-dw01/0.modem.fat
+resource/backup/zu02-dw01/0.modem/image/
+resource/backup/zu02-dw01/19.boot.img
+resource/backup/zu02-dw01/persist/WCNSS_qcom_wlan_nv.bin
+
+resource/backup/jz04_v21/0.modem.fat
+resource/backup/jz04_v21/0.modem/image/
+resource/backup/jz04_v21/19.boot.img
+resource/backup/jz04_v21/persist/WCNSS_qcom_wlan_nv.bin
+```
+
+```bash
+TARGET=zu02-dw01 bash build.sh
+TARGET=jz04_v21 bash build.sh
 ```
 
 其中 `0.modem/image` 至少应包含：

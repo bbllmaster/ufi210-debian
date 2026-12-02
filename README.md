@@ -75,10 +75,10 @@ NetworkManager DNS 代理回归均已通过。
 设备所有者需要从自己的目标设备准备：
 
 ```text
-resource/backup/19.boot.img
-resource/backup/0.modem.fat
-resource/backup/0.modem/image/
-resource/backup/persist/WCNSS_qcom_wlan_nv.bin
+resource/backup/zu02-dw01/19.boot.img
+resource/backup/zu02-dw01/0.modem.fat
+resource/backup/zu02-dw01/0.modem/image/
+resource/backup/zu02-dw01/persist/WCNSS_qcom_wlan_nv.bin
 ```
 
 闭源 firmware、分区镜像和校准数据由 `.gitignore` 排除，不进入公开源码或候选发布包。rootfs

@@ -75,7 +75,7 @@ def empty_newc_gzip() -> bytes:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--original", default="resource/backup/19.boot.img")
+    ap.add_argument("--original", default=f"resource/backup/{os.environ.get('TARGET', 'zu02-dw01')}/19.boot.img")
     ap.add_argument("--kernel", default="out/boot-analysis/kernel")
     ap.add_argument("--ramdisk", default="", help="ramdisk image; if omitted, use an empty gzip newc initramfs")
     ap.add_argument(

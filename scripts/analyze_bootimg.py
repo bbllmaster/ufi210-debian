@@ -362,7 +362,7 @@ def build_markdown(header: dict[str, Any], qcdt_summary: dict[str, Any], blobs: 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--boot", default="resource/backup/19.boot.img", help="Android boot image path")
+    ap.add_argument("--boot", default=f"resource/backup/{os.environ.get('TARGET', 'zu02-dw01')}/19.boot.img", help="Android boot image path")
     ap.add_argument("--out", default="out/boot-analysis", help="output directory")
     ap.add_argument("--no-decompile", action="store_true", help="do not run dtc even when available")
     args = ap.parse_args()

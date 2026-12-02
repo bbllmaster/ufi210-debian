@@ -6,7 +6,7 @@
 
 - 保存并校验当前设备主 GPT。
 - 核对 GPT header CRC 和 partition entries CRC。
-- 核对 `resource/backup` 中 29 个分区镜像与当前 GPT 分区尺寸。
+- 核对 `resource/backup/<target>` 中 29 个分区镜像与当前 GPT 分区尺寸。
 - 按当前磁盘布局重建并校验备 GPT。
 - 生成 Android OS-only 和全分区 QFIL rawprogram。
 
