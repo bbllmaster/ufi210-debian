@@ -2,6 +2,8 @@
 set -euo pipefail
 
 PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+export DEBIAN_SUITE="$SUITE"
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
 RESUME_VERIFIED_A="${RESUME_VERIFIED_A:-0}"
 DEBIAN_SNAPSHOT_TRANSPORT_ORIGIN="${DEBIAN_SNAPSHOT_TRANSPORT_ORIGIN:-}"
@@ -19,7 +21,7 @@ case "$RESUME_VERIFIED_A" in
         exit 1
         ;;
 esac
-STATE_DIR="$PROJECT_ROOT/out/mainline/debian-${TARGET_PARTITION}-reproducibility-state"
+STATE_DIR="$PROJECT_ROOT/out/mainline/$SUITE/debian-${TARGET_PARTITION}-reproducibility-state"
 BUILD_ROOT="${BUILD_ROOT:-/build/msm8909-debian-${TARGET_PARTITION}-reproducibility}"
 LOG_FILE="$STATE_DIR/build.log"
 PID_FILE="$STATE_DIR/build.pid"

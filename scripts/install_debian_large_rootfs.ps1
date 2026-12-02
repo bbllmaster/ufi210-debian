@@ -12,6 +12,8 @@ param(
     [ValidateRange(15, 120)]
     [int]$FastbootTimeoutSeconds = 45,
     [string]$DeviceIp = "192.168.68.1",
+    [ValidateSet("bookworm", "trixie")]
+    [string]$DebianSuite = "bookworm",
     [string]$OutputRoot = ""
 )
 
@@ -21,10 +23,10 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $Adb = Join-Path $ProjectRoot "adb.exe"
 $Fastboot = Join-Path $ProjectRoot "fastboot.exe"
-$ArtifactRoot = Join-Path $ProjectRoot "out\mainline\debian-large-rootfs"
-$RootfsSystemImage = Join-Path $ArtifactRoot "debian-bookworm-armhf-large-rootfs-system.img"
-$RootfsCacheImage = Join-Path $ArtifactRoot "debian-bookworm-armhf-large-rootfs-cache.img"
-$RootfsUserdataImage = Join-Path $ArtifactRoot "debian-bookworm-armhf-large-rootfs-userdata.img"
+$ArtifactRoot = Join-Path $ProjectRoot "out\mainline\$DebianSuite\debian-large-rootfs"
+$RootfsSystemImage = Join-Path $ArtifactRoot "debian-$DebianSuite-armhf-large-rootfs-system.img"
+$RootfsCacheImage = Join-Path $ArtifactRoot "debian-$DebianSuite-armhf-large-rootfs-cache.img"
+$RootfsUserdataImage = Join-Path $ArtifactRoot "debian-$DebianSuite-armhf-large-rootfs-userdata.img"
 $BootImage = Join-Path $ArtifactRoot "boot-debian-large-rootfs.img"
 $ManifestPath = Join-Path $ArtifactRoot "BUILD-MANIFEST.txt"
 $Utf8NoBom = New-Object Text.UTF8Encoding($false)
@@ -51,9 +53,9 @@ if (-not (Test-Path -LiteralPath $Fastboot -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $RootfsSystemImage -PathType Leaf)) {
     $ArtifactRoot = $ProjectRoot
-    $RootfsSystemImage = Join-Path $ArtifactRoot "debian-bookworm-armhf-large-rootfs-system.img"
-    $RootfsCacheImage = Join-Path $ArtifactRoot "debian-bookworm-armhf-large-rootfs-cache.img"
-    $RootfsUserdataImage = Join-Path $ArtifactRoot "debian-bookworm-armhf-large-rootfs-userdata.img"
+    $RootfsSystemImage = Join-Path $ArtifactRoot "debian-$DebianSuite-armhf-large-rootfs-system.img"
+    $RootfsCacheImage = Join-Path $ArtifactRoot "debian-$DebianSuite-armhf-large-rootfs-cache.img"
+    $RootfsUserdataImage = Join-Path $ArtifactRoot "debian-$DebianSuite-armhf-large-rootfs-userdata.img"
     $BootImage = Join-Path $ArtifactRoot "boot-debian-large-rootfs.img"
     $ManifestPath = Join-Path $ArtifactRoot "INSTALL-MANIFEST.txt"
 }
@@ -529,6 +531,7 @@ if (-not $ResumePostInstallValidation) {
 $manifest = Read-KeyValues $ManifestPath
 $required = [ordered]@{
     architecture = "armhf"
+    debian_suite = "$DebianSuite"
     hostname = "ufi210"
     target_partition = "large-rootfs"
     target_partition_bytes = "$LargeRootBytes"

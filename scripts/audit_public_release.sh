@@ -4,6 +4,7 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUITE="${DEBIAN_SUITE:-bookworm}"
 MODE="${1:-workspace}"
 TARGET="${2:-$PROJECT_ROOT}"
 
@@ -114,7 +115,7 @@ audit_binary_tree() {
         rel="${path#"$TARGET"/}"
         case "$rel" in
             LICENSE|LICENSING.md|README.md|RELEASE-NOTES.md|INSTALL-MANIFEST.txt|SHA256SUMS|install.bat|enter-fastboot.bat|connect-adb.bat|flash.bat|flash.sh) ;;
-            system.img|cache.img|userdata.img|boot.img|debian-bookworm-armhf-large-rootfs-system.img|debian-bookworm-armhf-large-rootfs-cache.img|debian-bookworm-armhf-large-rootfs-userdata.img|boot-debian-large-rootfs.img) ;;
+            system.img|cache.img|userdata.img|boot.img|debian-*-armhf-large-rootfs-system.img|debian-*-armhf-large-rootfs-cache.img|debian-*-armhf-large-rootfs-userdata.img|boot-debian-large-rootfs.img) ;;
             LICENSES/MIT.txt|LICENSES/GPL-2.0-only.txt) ;;
             scripts/install_debian_large_rootfs.ps1|scripts/enter_fastboot.ps1) ;;
             *) die "用户固件包出现白名单外文件：$rel" ;;
@@ -139,9 +140,9 @@ audit_binary_tree() {
         done
     else
         for required in \
-            debian-bookworm-armhf-large-rootfs-system.img \
-            debian-bookworm-armhf-large-rootfs-cache.img \
-            debian-bookworm-armhf-large-rootfs-userdata.img boot-debian-large-rootfs.img; do
+            debian-${SUITE}-armhf-large-rootfs-system.img \
+            debian-${SUITE}-armhf-large-rootfs-cache.img \
+            debian-${SUITE}-armhf-large-rootfs-userdata.img boot-debian-large-rootfs.img; do
             [[ -s "$TARGET/$required" ]] || die "用户固件包缺少：$required"
         done
     fi
@@ -155,7 +156,7 @@ audit_binary_tree() {
         'hardware_target=zu02-dw01' \
         'hostname=ufi210' \
         'architecture=armhf' \
-        'debian_suite=bookworm' \
+        "debian_suite=${SUITE}" \
         'target_partition=large-rootfs' \
         'target_partition_bytes=3401351168' \
         'persistent_partitions=boot,system,cache,userdata' \

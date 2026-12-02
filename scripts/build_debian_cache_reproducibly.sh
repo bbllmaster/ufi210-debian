@@ -4,6 +4,8 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+export DEBIAN_SUITE="$SUITE"
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
 RESUME_VERIFIED_A="${RESUME_VERIFIED_A:-0}"
 BUILD_SCRIPT="${BUILD_SCRIPT:-$PROJECT_ROOT/scripts/build_debian_cache.sh}"
@@ -22,9 +24,9 @@ case "$RESUME_VERIFIED_A" in
         exit 1
         ;;
 esac
-EXPECTED_REPRO_ROOT="$PROJECT_ROOT/out/mainline/debian-${TARGET_PARTITION}-reproducibility"
+EXPECTED_REPRO_ROOT="$PROJECT_ROOT/out/mainline/$SUITE/debian-${TARGET_PARTITION}-reproducibility"
 EXPECTED_BUILD_ROOT="/build/msm8909-debian-${TARGET_PARTITION}-reproducibility"
-EXPECTED_PUBLISH_DIR="$PROJECT_ROOT/out/mainline/debian-${TARGET_PARTITION}"
+EXPECTED_PUBLISH_DIR="$PROJECT_ROOT/out/mainline/$SUITE/debian-${TARGET_PARTITION}"
 REPRO_ROOT="${REPRO_ROOT:-$EXPECTED_REPRO_ROOT}"
 BUILD_ROOT="${BUILD_ROOT:-$EXPECTED_BUILD_ROOT}"
 PUBLISH_DIR="${PUBLISH_DIR:-$EXPECTED_PUBLISH_DIR}"
@@ -45,10 +47,10 @@ if [[ "$TARGET_PARTITION" == large-rootfs ]]; then
         "userdata.img"
     )
 else
-    FILES+=("debian-bookworm-armhf-${TARGET_PARTITION}.ext4")
+    FILES+=("debian-${SUITE}-armhf-${TARGET_PARTITION}.ext4")
 fi
 if [[ "$TARGET_PARTITION" == system ]]; then
-    FILES+=("debian-bookworm-armhf-data.ext4")
+    FILES+=("debian-${SUITE}-armhf-data.ext4")
 fi
 
 die() {

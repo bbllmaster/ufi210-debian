@@ -4,7 +4,9 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEBIAN_OUT="${OUT_DIR:-$PROJECT_ROOT/out/mainline/debian-large-rootfs}"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+export DEBIAN_SUITE="$SUITE"
+DEBIAN_OUT="${OUT_DIR:-$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs}"
 KERNEL="$PROJECT_ROOT/out/mainline/kernel/vmlinuz"
 BOOT="$DEBIAN_OUT/boot-debian-large-rootfs.img"
 INITRAMFS="$DEBIAN_OUT/initramfs-zu02-debian"

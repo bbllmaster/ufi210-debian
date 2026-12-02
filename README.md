@@ -117,13 +117,21 @@ bash scripts/build_debian_large_rootfs_reproducibly.sh
 
 ```text
 out/mainline/kernel/qcom-msm8909-zu02-dw01.dtb
-out/mainline/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-system.img
-out/mainline/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-cache.img
-out/mainline/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-userdata.img
-out/mainline/debian-large-rootfs/boot-debian-large-rootfs.img
-out/mainline/debian-large-rootfs/BUILD-MANIFEST.txt
-out/mainline/debian-large-rootfs/REPRODUCIBILITY.txt
+out/mainline/bookworm/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-system.img
+out/mainline/bookworm/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-cache.img
+out/mainline/bookworm/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-userdata.img
+out/mainline/bookworm/debian-large-rootfs/boot-debian-large-rootfs.img
+out/mainline/bookworm/debian-large-rootfs/BUILD-MANIFEST.txt
+out/mainline/bookworm/debian-large-rootfs/REPRODUCIBILITY.txt
 ```
+
+切换 Debian 版本时设置 `DEBIAN_SUITE`，默认仍为 `bookworm`：
+
+```sh
+DEBIAN_SUITE=trixie bash scripts/build_firmware.sh
+```
+
+两个 suite 的产物分别落在 `out/mainline/<suite>/` 下，互不覆盖。
 
 ## 静态验收
 

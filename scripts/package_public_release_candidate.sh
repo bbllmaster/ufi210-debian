@@ -4,10 +4,12 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+export DEBIAN_SUITE="$SUITE"
 VERSION="${1:-}"
-OUT_ROOT="${OUT_ROOT:-$PROJECT_ROOT/out/release-candidate}"
+OUT_ROOT="${OUT_ROOT:-$PROJECT_ROOT/out/release-candidate/$SUITE}"
 SOURCE_ROOT="${DEBIAN_SOURCE_ROOT:-$PROJECT_ROOT/out/debian-corresponding-sources/$VERSION}"
-ROOTFS_TARBALL="$PROJECT_ROOT/out/mainline/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-rootfs.tar.xz"
+ROOTFS_TARBALL="$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs/debian-${SUITE}-armhf-large-rootfs-rootfs.tar.xz"
 KERNEL_OUT="$PROJECT_ROOT/out/mainline/kernel"
 KERNEL_MANIFEST="$KERNEL_OUT/BUILD-MANIFEST.txt"
 KERNEL_PATCH="$PROJECT_ROOT/patches/linux/0001-arm-dts-qcom-add-zu02-dw01-minimal.patch"
@@ -285,7 +287,7 @@ fi
 )
 
 printf '解包并复审全部公开候选归档\n'
-python3 "$ARCHIVE_VERIFIER" "$VERSION" --out-root "$OUT_ROOT"
+python3 "$ARCHIVE_VERIFIER" "$VERSION" --out-root "$OUT_ROOT" --suite "$SUITE"
 
 printf '公开候选发布材料完成：%s\n' "$release_dir"
 cat "$release_dir/SHA256SUMS"

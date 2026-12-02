@@ -5,8 +5,12 @@ export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 BUILD_DIR="${BUILD_DIR:-$PROJECT_ROOT/.build/debian-cache}"
-OUT_DIR="${OUT_DIR:-$PROJECT_ROOT/out/mainline/debian-cache}"
 SUITE="${DEBIAN_SUITE:-bookworm}"
+case "$SUITE" in
+    bookworm|trixie) ;;
+    *) printf '错误：DEBIAN_SUITE 只允许 bookworm 或 trixie：%s\n' "$SUITE" >&2; exit 1 ;;
+esac
+OUT_DIR="${OUT_DIR:-$PROJECT_ROOT/out/mainline/$SUITE/debian-cache}"
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
 DEBIAN_SNAPSHOT_TIMESTAMP="20260903T000000Z"
 SNAPSHOT_DOWNLOAD_RETRIES=5
@@ -201,7 +205,6 @@ for firmware_name in "${WCNSS_FIRMWARE_FILES[@]}"; do
     [[ -s "$WCNSS_FIRMWARE_DIR/$firmware_name" ]] \
         || die "缺少 WCNSS 固件：$WCNSS_FIRMWARE_DIR/$firmware_name"
 done
-[[ "$SUITE" == "bookworm" ]] || die "当前只固定支持 Debian bookworm"
 if [[ -n "${DEBIAN_MIRROR+x}" || -n "${DEBIAN_SECURITY_MIRROR+x}" ]]; then
     die "正式构建已固定 Debian Snapshot，不再接受 DEBIAN_MIRROR/DEBIAN_SECURITY_MIRROR 覆盖"
 fi
@@ -452,14 +455,23 @@ exit 101
 EOF
 chmod 0755 "$ROOTFS/usr/sbin/policy-rc.d"
 
+case "$SUITE" in
+    bookworm) ADBD_RELEASE="${SUITE}-backports" ;;
+    trixie) ADBD_RELEASE="$SUITE" ;;
+esac
 log "安装 NetworkManager、Wi-Fi/AP、MPSS/QRTR 和 Debian adbd armhf"
 chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
     "export DEBIAN_FRONTEND=noninteractive; apt-get update; \
     apt-get install -y --no-install-recommends \
         hostapd iw libpam-systemd libqmi-utils locales modemmanager network-manager nftables qrtr-tools \
         rfkill rmtfs systemd-timesyncd usr-is-merged wireless-regdb wpasupplicant; \
-    apt-get install -y --no-install-recommends -t ${SUITE}-backports adbd; \
-    apt-get purge -y usrmerge perl libperl5.36 perl-modules-5.36 \
+    apt-get install -y --no-install-recommends -t ${ADBD_RELEASE} adbd"
+
+perl_build_packages="$(chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
+    "dpkg-query -W -f='\${Package}\n' 2>/dev/null | grep -E '^(perl|libperl5\.[0-9]+|perl-modules-[0-9.]+)$' | tr '\n' ' '" || true)"
+chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
+    "export DEBIAN_FRONTEND=noninteractive; \
+    apt-get purge -y usrmerge ${perl_build_packages:-} \
         libfile-find-rule-perl libnumber-compare-perl libtext-glob-perl"
 
 log "生成 nmtui 专用简体中文 locale"
@@ -508,7 +520,7 @@ PARTLABEL=modem /firmware vfat ro,nosuid,nodev,noexec,fmask=0133,dmask=0022,nofa
 PARTLABEL=persist /persist ext4 ro,noload,nosuid,nodev,noexec,nofail,x-systemd.device-timeout=30s 0 0
 proc /proc proc defaults 0 0
 EOF
-root_password_hash="$(printf '%s' "$ROOT_PASSWORD" | openssl passwd -6 -salt zu02bookworm -stdin)"
+root_password_hash="$(printf '%s' "$ROOT_PASSWORD" | openssl passwd -6 -salt "zu02${SUITE}" -stdin)"
 awk -F: -v OFS=: -v hash="$root_password_hash" \
     '$1 == "root" {$2=hash; $3="20623"} {print}' \
     "$ROOTFS/etc/shadow" > "$ROOTFS/etc/shadow.new"

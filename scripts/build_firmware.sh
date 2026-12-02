@@ -11,6 +11,8 @@ else
 fi
 BUILD_ROOT="${BUILD_ROOT:-/build}"
 BUILD_TMPFS_SIZE="${BUILD_TMPFS_SIZE:-6G}"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+export DEBIAN_SUITE="$SUITE"
 SOURCE_ROOT="${SOURCE_ROOT:-$PROJECT_ROOT/.build/msm8909-kernel-source}"
 RELEASE_VERSION="${RELEASE_VERSION:-}"
 FORCE="${FORCE:-0}"
@@ -73,7 +75,7 @@ if [[ -s "$DEBIAN_KEYRING" ]]; then
     keyring_hash="$(sha256sum "$DEBIAN_KEYRING" | awk '{print $1}')"
 fi
 if [[ "$keyring_hash" != "$DEBIAN_KEYRING_SHA256" ]]; then
-    log "安装固定 Debian Bookworm archive keyring"
+    log "安装固定 Debian archive keyring"
     bash "$PROJECT_ROOT/scripts/install_debian_bookworm_keyring.sh"
 fi
 keyring_hash="$(sha256sum "$DEBIAN_KEYRING" | awk '{print $1}')"
@@ -93,7 +95,7 @@ if [[ -n "$RELEASE_VERSION" ]]; then
     log "以固定 Debian Snapshot 执行两轮独立 large-rootfs 构建"
     bash "$PROJECT_ROOT/scripts/build_debian_large_rootfs_reproducibly.sh"
 else
-    log "构建 Debian Bookworm armhf 大根卷"
+    log "构建 Debian $SUITE armhf 大根卷"
     FORCE="$FORCE" \
     BUILD_DIR="$BUILD_ROOT/msm8909-debian-large-rootfs" \
         bash "$PROJECT_ROOT/scripts/build_debian_large_rootfs.sh"
@@ -108,7 +110,7 @@ if [[ -n "$RELEASE_VERSION" ]]; then
 fi
 
 log "纯 Debian 大根卷固件构建完成"
-printf 'system=%s\n' "$PROJECT_ROOT/out/mainline/debian-large-rootfs/system.img"
-printf 'cache=%s\n' "$PROJECT_ROOT/out/mainline/debian-large-rootfs/cache.img"
-printf 'userdata=%s\n' "$PROJECT_ROOT/out/mainline/debian-large-rootfs/userdata.img"
-printf 'boot=%s\n' "$PROJECT_ROOT/out/mainline/debian-large-rootfs/boot.img"
+printf 'system=%s\n' "$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs/system.img"
+printf 'cache=%s\n' "$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs/cache.img"
+printf 'userdata=%s\n' "$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs/userdata.img"
+printf 'boot=%s\n' "$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs/boot.img"

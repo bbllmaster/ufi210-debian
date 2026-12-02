@@ -236,9 +236,14 @@ def verify_kernel_tree(kernel_root: Path, project_root: Path) -> None:
     print(f"Linux source tree audit passed: files={file_count}")
 
 
-def verify_release(project_root: Path, out_root: Path, version: str) -> None:
+def verify_release(
+    project_root: Path, out_root: Path, version: str, suite: str = "bookworm"
+) -> None:
     if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z._-]*", version):
         raise ReleaseVerificationError("invalid release version")
+    if not re.fullmatch(r"[a-z][a-z0-9]*", suite):
+        raise ReleaseVerificationError(f"invalid Debian suite: {suite}")
+    os.environ["DEBIAN_SUITE"] = suite
     release_dir = (out_root / version).resolve()
     if release_dir.parent != out_root.resolve() or not release_dir.is_dir():
         raise ReleaseVerificationError(f"release directory does not exist: {release_dir}")
@@ -282,7 +287,7 @@ def verify_release(project_root: Path, out_root: Path, version: str) -> None:
             str(project_root / "scripts/audit_rootfs_privacy.py"),
             str(
                 project_root
-                / "out/mainline/debian-large-rootfs/debian-bookworm-armhf-large-rootfs-rootfs.tar.xz"
+                / f"out/mainline/{suite}/debian-large-rootfs/debian-{suite}-armhf-large-rootfs-rootfs.tar.xz"
             ),
         ],
         project_root,
@@ -325,24 +330,24 @@ def verify_release(project_root: Path, out_root: Path, version: str) -> None:
         )
         verify_kernel_tree(kernel_root, project_root)
 
-        built_root = project_root / "out/mainline/debian-large-rootfs"
+        built_root = project_root / f"out/mainline/{suite}/debian-large-rootfs"
         if (binary_root / "system.img").exists():
             image_names = ("system.img", "cache.img", "userdata.img", "boot.img")
         else:
             image_names = (
-                "debian-bookworm-armhf-large-rootfs-system.img",
-                "debian-bookworm-armhf-large-rootfs-cache.img",
-                "debian-bookworm-armhf-large-rootfs-userdata.img",
+                f"debian-{suite}-armhf-large-rootfs-system.img",
+                f"debian-{suite}-armhf-large-rootfs-cache.img",
+                f"debian-{suite}-armhf-large-rootfs-userdata.img",
                 "boot-debian-large-rootfs.img",
             )
         for image_name in image_names:
             src_img = built_root / image_name
             if not src_img.exists() and image_name == "system.img":
-                src_img = built_root / "debian-bookworm-armhf-large-rootfs-system.img"
+                src_img = built_root / f"debian-{suite}-armhf-large-rootfs-system.img"
             elif not src_img.exists() and image_name == "cache.img":
-                src_img = built_root / "debian-bookworm-armhf-large-rootfs-cache.img"
+                src_img = built_root / f"debian-{suite}-armhf-large-rootfs-cache.img"
             elif not src_img.exists() and image_name == "userdata.img":
-                src_img = built_root / "debian-bookworm-armhf-large-rootfs-userdata.img"
+                src_img = built_root / f"debian-{suite}-armhf-large-rootfs-userdata.img"
             elif not src_img.exists() and image_name == "boot.img":
                 src_img = built_root / "boot-debian-large-rootfs.img"
             if sha256_file(binary_root / image_name) != sha256_file(src_img):
@@ -362,7 +367,13 @@ def main() -> int:
     parser.add_argument("version")
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--out-root", type=Path)
+    parser.add_argument(
+        "--suite",
+        default=os.environ.get("DEBIAN_SUITE", "bookworm"),
+        help="Debian suite (bookworm/trixie)",
+    )
     arguments = parser.parse_args()
+    suite = arguments.suite
 
     project_root = (
         arguments.project_root.resolve()
@@ -372,10 +383,10 @@ def main() -> int:
     out_root = (
         arguments.out_root.resolve()
         if arguments.out_root
-        else project_root / "out/release-candidate"
+        else project_root / "out/release-candidate" / suite
     )
     try:
-        verify_release(project_root, out_root, arguments.version)
+        verify_release(project_root, out_root, arguments.version, suite)
     except (
         KeyError,
         OSError,

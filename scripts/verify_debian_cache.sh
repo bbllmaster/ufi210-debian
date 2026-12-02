@@ -4,10 +4,11 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-OUT_DIR="${OUT_DIR:-$PROJECT_ROOT/out/mainline/debian-cache}"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+OUT_DIR="${OUT_DIR:-$PROJECT_ROOT/out/mainline/$SUITE/debian-cache}"
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
 KERNEL_DIR="$PROJECT_ROOT/out/mainline/kernel"
-IMAGE="$OUT_DIR/debian-bookworm-armhf-${TARGET_PARTITION}.ext4"
+IMAGE="$OUT_DIR/debian-${SUITE}-armhf-${TARGET_PARTITION}.ext4"
 ROOTFS_SYSTEM_IMAGE="$OUT_DIR/system.img"
 ROOTFS_CACHE_IMAGE="$OUT_DIR/cache.img"
 ROOTFS_USERDATA_IMAGE="$OUT_DIR/userdata.img"
@@ -37,7 +38,7 @@ WIFI_MAC_CONF="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/conf.d/20-ufi210-
 WCNSS_FIRMWARE_DIR="$PROJECT_ROOT/resource/backup/0.modem/image"
 MPSS_FIRMWARE_DIR="$PROJECT_ROOT/resource/backup/0.modem/image"
 WCNSS_NV="$PROJECT_ROOT/resource/backup/persist/WCNSS_qcom_wlan_nv.bin"
-ROOTFS_TARBALL="$OUT_DIR/debian-bookworm-armhf-${TARGET_PARTITION}-rootfs.tar.xz"
+ROOTFS_TARBALL="$OUT_DIR/debian-${SUITE}-armhf-${TARGET_PARTITION}-rootfs.tar.xz"
 if [[ -s "$OUT_DIR/rootfs.tar.xz" ]]; then
     ROOTFS_TARBALL="$OUT_DIR/rootfs.tar.xz"
 fi
@@ -105,9 +106,10 @@ esac
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf -- "$tmp_dir"' EXIT
 if [[ "$TARGET_PARTITION" == large-rootfs ]]; then
-    IMAGE="$tmp_dir/debian-bookworm-armhf-large-rootfs.ext4"
+    IMAGE="$tmp_dir/debian-${SUITE}-armhf-large-rootfs.ext4"
 fi
-EXPECTED_ROOT_HASH='$6$zu02bookworm$EkyrnT4tC/ZBMvbIhomnJMwfjZE.WmJf.aahDRaj7TO27.LiwOTWJ1HxtFvZ4o/MOl17fr4mT5hDcrAs61Sk5/'
+ROOT_PASSWORD="${ROOT_PASSWORD:-simadmin}"
+EXPECTED_ROOT_HASH="$(printf '%s' "$ROOT_PASSWORD" | openssl passwd -6 -salt "zu02${SUITE}" -stdin)"
 WCNSS_FIRMWARE_FILES=(
     wcnss.mdt
     wcnss.b00
@@ -156,7 +158,7 @@ die() {
     exit 1
 }
 
-for command_name in awk cmp cpio cut dd debugfs dumpe2fs e2fsck fdtget file grep gzip head python3 qemu-arm-static readelf readlink sha256sum stat tail tar truncate tune2fs; do
+for command_name in awk cmp cpio cut dd debugfs dumpe2fs e2fsck fdtget file grep gzip head openssl python3 qemu-arm-static readelf readlink sha256sum stat tail tar truncate tune2fs; do
     command -v "$command_name" >/dev/null 2>&1 || die "缺少命令：$command_name"
 done
 for required in "$BOOT_IMAGE" "$INITRAMFS" "$ROOTFS_TARBALL" "$PACKAGE_LIST" \
@@ -228,7 +230,7 @@ check_size() {
 }
 
 log "核对 manifest 与构建输入"
-[[ "$(manifest_value debian_suite)" == "bookworm" ]] || die "Debian suite 不是 bookworm"
+[[ "$(manifest_value debian_suite)" == "$SUITE" ]] || die "Debian suite 不是 $SUITE"
 [[ "$(manifest_value debian_snapshot_timestamp)" == "$DEBIAN_SNAPSHOT_TIMESTAMP" ]] \
     || die "Debian Snapshot 时间戳不匹配"
 [[ "$(manifest_value debian_snapshot_mirror)" == "$DEBIAN_SNAPSHOT_MIRROR" ]] \
@@ -747,10 +749,10 @@ tar -C "$tmp_dir/rootfs-meta" -xJf "$ROOTFS_TARBALL" \
 [[ "$(stat -c '%a' "$tmp_dir/rootfs-meta/data/local/tmp")" == "1777" ]] \
     || die "ADB shell 临时目录权限不是 1777"
 expected_runtime_sources="$(cat <<EOF
-deb $DEBIAN_RUNTIME_MIRROR bookworm main
-deb $DEBIAN_RUNTIME_MIRROR bookworm-updates main
-deb $DEBIAN_RUNTIME_SECURITY_MIRROR bookworm-security main
-deb $DEBIAN_RUNTIME_MIRROR bookworm-backports main
+deb $DEBIAN_RUNTIME_MIRROR $SUITE main
+deb $DEBIAN_RUNTIME_MIRROR $SUITE-updates main
+deb $DEBIAN_RUNTIME_SECURITY_MIRROR $SUITE-security main
+deb $DEBIAN_RUNTIME_MIRROR $SUITE-backports main
 EOF
 )"
 actual_runtime_sources="$(cat "$tmp_dir/rootfs-meta/etc/apt/sources.list")"
@@ -1276,12 +1278,14 @@ for package_name in adbd busybox-static dmsetup dnsmasq hostapd iproute2 iw kmod
         '$1 == package_name || $1 == package_name ":armhf" {found=1} END {exit !found}' "$PACKAGE_LIST" \
         || die "包清单缺少：$package_name"
 done
-for removed_package in usrmerge perl libperl5.36 perl-modules-5.36 locales libc-l10n; do
-    if awk -F '\t' -v package_name="$removed_package" \
-        '$1 == package_name || $1 == package_name ":armhf" {found=1} END {exit !found}' "$PACKAGE_LIST"; then
-        die "包清单仍包含仅用于构建的包：$removed_package"
-    fi
-done
+while IFS= read -r removed_package; do
+    removed_package="${removed_package%%:*}"
+    case "$removed_package" in
+        usrmerge|perl|perl-modules-[0-9]*|libperl5.[0-9]*|locales|libc-l10n)
+            die "包清单仍包含仅用于构建的包：$removed_package"
+            ;;
+    esac
+done < <(cut -f1 "$PACKAGE_LIST")
 
 log "解析并核对 Android boot image"
 python3 "$PROJECT_ROOT/scripts/analyze_bootimg.py" \

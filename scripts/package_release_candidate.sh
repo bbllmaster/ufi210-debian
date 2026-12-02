@@ -4,6 +4,8 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUITE="${DEBIAN_SUITE:-bookworm}"
+export DEBIAN_SUITE="$SUITE"
 VERSION="${1:-}"
 if [[ -z "$VERSION" && -s "$PROJECT_ROOT/VERSION" ]]; then
     VERSION="$(tr -d '[:space:]' < "$PROJECT_ROOT/VERSION")"
@@ -13,8 +15,8 @@ if [[ -z "$VERSION" && -s "$PROJECT_ROOT/VERSION" ]]; then
 fi
 PROJECT_SOURCE_DATE_EPOCH=1781860238
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$PROJECT_SOURCE_DATE_EPOCH}"
-OUT_ROOT="${OUT_ROOT:-$PROJECT_ROOT/out/release-candidate}"
-DEBIAN_OUT="$PROJECT_ROOT/out/mainline/debian-large-rootfs"
+OUT_ROOT="${OUT_ROOT:-$PROJECT_ROOT/out/release-candidate/$SUITE}"
+DEBIAN_OUT="$PROJECT_ROOT/out/mainline/$SUITE/debian-large-rootfs"
 AUDIT_SCRIPT="$PROJECT_ROOT/scripts/audit_public_release.sh"
 PRIVACY_AUDITOR="$PROJECT_ROOT/scripts/audit_rootfs_privacy.py"
 VERIFY_SCRIPT="$PROJECT_ROOT/scripts/verify_debian_large_rootfs.sh"
