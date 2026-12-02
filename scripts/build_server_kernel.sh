@@ -34,6 +34,10 @@ if [[ "${WCN36XX_FIXED_RATE:-0}" == "1" ]] && ! grep -q 'FIXED_RATE, 135' "$SRC/
     git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0002-wcn36xx-fixed-rate-135.patch"
     log "已应用 wcn36xx 固定速率实验补丁"
 fi
+if [[ "${WCN36XX_3610_CFG:-0}" == "1" ]] && ! grep -q 'RETRYRATE_SECONDARY, 131' "$SRC/drivers/net/wireless/ath/wcn36xx/smd.c"; then
+    git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0003-wcn36xx-wcn3610-cfg.patch"
+    log "已应用 WCN3610 参数实验补丁"
+fi
 if [[ -f "$SRC/arch/arm/boot/dts/qcom/qcom-msm8909-zu02-dw01.dts" ]]; then
     log "DTS 补丁已应用"
 else
