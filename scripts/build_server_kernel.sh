@@ -30,6 +30,10 @@ if [[ ! -d "$SRC/.git" ]]; then
     git clone --shared "$DONOR" "$SRC"
 fi
 git -C "$SRC" checkout -f "$KERNEL_COMMIT"
+if [[ "${WCN36XX_FIXED_RATE:-0}" == "1" ]] && ! grep -q 'FIXED_RATE, 135' "$SRC/drivers/net/wireless/ath/wcn36xx/smd.c"; then
+    git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0002-wcn36xx-fixed-rate-135.patch"
+    log "已应用 wcn36xx 固定速率实验补丁"
+fi
 if [[ -f "$SRC/arch/arm/boot/dts/qcom/qcom-msm8909-zu02-dw01.dts" ]]; then
     log "DTS 补丁已应用"
 else
