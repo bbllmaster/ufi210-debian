@@ -182,19 +182,19 @@ $results.Add((Invoke-ExpectedFailure "wrong-disk-sectors-result" @(
 $wrongManifest = New-InstallerFixture "wrong-manifest-fixture" "wrong-manifest"
 $results.Add((Invoke-ExpectedFailure "wrong-manifest-result" @(
     "-File", (Join-Path $wrongManifest "scripts\install_debian_large_rootfs.ps1"),
-    "-ConfirmPersistentInstall", "-ConfirmEraseCacheAndUserdata"
+    "-ConfirmPersistentInstall", "-ConfirmEraseCacheAndUserdata", "-DebianSuite", "bookworm"
 ) '安装清单字段不匹配：target_partition'))
 
 $wrongHash = New-InstallerFixture "wrong-hash-fixture" "wrong-hash"
 $results.Add((Invoke-ExpectedFailure "wrong-hash-result" @(
     "-File", (Join-Path $wrongHash "scripts\install_debian_large_rootfs.ps1"),
-    "-ConfirmPersistentInstall", "-ConfirmEraseCacheAndUserdata"
+    "-ConfirmPersistentInstall", "-ConfirmEraseCacheAndUserdata", "-DebianSuite", "bookworm"
 ) 'SHA256 不匹配'))
 
 $truncated = New-InstallerFixture "truncated-fixture" "truncated"
 $results.Add((Invoke-ExpectedFailure "truncated-result" @(
     "-File", (Join-Path $truncated "scripts\install_debian_large_rootfs.ps1"),
-    "-ConfirmPersistentInstall", "-ConfirmEraseCacheAndUserdata"
+    "-ConfirmPersistentInstall", "-ConfirmEraseCacheAndUserdata", "-DebianSuite", "bookworm"
 ) 'system 根卷分段大小错误'))
 
 $summaryLines = @(

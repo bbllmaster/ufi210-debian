@@ -85,8 +85,8 @@ class PersistentStorageLayoutTests(unittest.TestCase):
             encoding="utf-8"
         )
         expected = (
-            'LARGE_ROOTFS_SIZE=3401351168',
-            'LARGE_ROOTFS_FILESYSTEM_SIZE=3401351168',
+            'LARGE_ROOTFS_SIZE=3485240832',
+            'LARGE_ROOTFS_FILESYSTEM_SIZE=3485237248',
             'ROOTFS_UUID="89090000-0000-4000-8000-000000000031"',
             'ROOTFS_HASH_SEED="89090000-0000-4000-8000-000000000032"',
             'ROOTFS_LABEL="ufi210-root"',

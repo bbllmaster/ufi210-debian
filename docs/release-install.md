@@ -49,6 +49,8 @@ install.bat
 .\scripts\install_debian_large_rootfs.ps1 -ConfirmPersistentInstall -ConfirmEraseCacheAndUserdata
 ```
 
+默认安装 Debian 13（`trixie`）产物；安装 Debian 12 产物时追加 `-DebianSuite bookworm`。
+
 脚本按以下顺序自动完成：
 
 1. 核对镜像 manifest 与 SHA256。

@@ -44,7 +44,7 @@ class LargeRootfsLayoutTests(unittest.TestCase):
             self.assertIn('large-rootfs)', text)
             self.assertIn('ROOTFS_DEVICE="/dev/mapper/ufi210-root"', text)
             self.assertIn('ROOTFS_LABEL="ufi210-root"', text)
-            self.assertIn('LARGE_ROOTFS_SIZE=3401351168', text)
+            self.assertIn('LARGE_ROOTFS_SIZE=3485240832', text)
             self.assertIn('dm-linear-system-cache-userdata', text)
             self.assertIn('ROOTFS_AUTO_GROW=disabled', text)
         initramfs_build = (Path(__file__).with_name("build_debian_initramfs.sh"))
