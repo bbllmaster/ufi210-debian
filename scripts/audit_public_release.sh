@@ -63,6 +63,13 @@ audit_source_tree() {
     log "审计公开源码树：$TARGET"
     while IFS= read -r -d '' path; do
         rel="${path#"$TARGET"/}"
+        # 公开构建输入：仅 boot 镜像与厂商固件子集，不含 NV/MAC，用于托管 CI
+        case "$rel" in
+            resource/public-inputs/*)
+                count=$((count + 1))
+                continue
+                ;;
+        esac
         case "$rel" in
             .dockerignore|.gitattributes|.gitignore|Dockerfile|LICENSE|README.md|SECURITY.md|VERSION|build.sh|install.bat|enter-fastboot.bat|connect-adb.bat|resource/README.md) ;;
             docker/kernel/Dockerfile) ;;
@@ -273,7 +280,7 @@ audit_workspace() {
     if [[ -d "$PROJECT_ROOT/.git" ]]; then
         tracked="$(mktemp)"
         trap 'rm -f "$tracked"' RETURN
-        git -C "$PROJECT_ROOT" ls-files > "$tracked"
+        git -C "$PROJECT_ROOT" ls-files | grep -v '^resource/public-inputs/' > "$tracked" || true
         if grep -E '^(resource/backup|out|\.build|AndroidBak)/|(^|/)(adb|fastboot)\.exe$|\.(bin|img|fat|ext4|raw|simg|sparse|dll)$' "$tracked"; then
             die "Git 已跟踪私有输入、构建产物或本地工具"
         fi
