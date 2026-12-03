@@ -8,6 +8,11 @@ SUITE="${DEBIAN_SUITE:-trixie}"
 OUT_DIR="${OUT_DIR:-$PROJECT_ROOT/out/mainline/$SUITE/debian-cache}"
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
 KERNEL_DIR="$PROJECT_ROOT/out/mainline/kernel"
+TARGET="${TARGET:-zu02-dw01}"
+if [[ -f "$PROJECT_ROOT/targets/$TARGET.conf" ]]; then
+    . "$PROJECT_ROOT/targets/$TARGET.conf"
+fi
+DTB="$KERNEL_DIR/${DTB_NAME:-qcom-msm8909-zu02-dw01.dtb}"
 IMAGE="$OUT_DIR/debian-${SUITE}-armhf-${TARGET_PARTITION}.ext4"
 ROOTFS_SYSTEM_IMAGE="$OUT_DIR/system.img"
 ROOTFS_CACHE_IMAGE="$OUT_DIR/cache.img"
@@ -344,7 +349,7 @@ fi
     || die "Debian 进入 fastboot 的命令策略不匹配"
 check_sha256 build_script_sha256 "$PROJECT_ROOT/scripts/build_debian_cache.sh"
 check_sha256 kernel_sha256 "$KERNEL_DIR/vmlinuz"
-check_sha256 dtb_sha256 "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb"
+check_sha256 dtb_sha256 "$DTB"
 check_sha256 modules_sha256 "$KERNEL_DIR/modules-7.0.0-msm8909.tar.xz"
 check_sha256 initramfs_build_script_sha256 "$INITRAMFS_BUILD_SCRIPT"
 check_sha256 inode_time_tool_sha256 "$INODE_TIME_TOOL"
@@ -460,57 +465,57 @@ keyring="$(manifest_value debian_keyring)"
 [[ -s "$keyring" ]] || die "缺少构建所用 keyring：$keyring"
 check_sha256 debian_keyring_sha256 "$keyring"
 
-[[ "$(fdtget -t s "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t s "$DTB" \
     /soc@0/remoteproc@a21b000 status)" == "okay" ]] \
     || die "DW01 DTB 未启用 WCNSS remoteproc"
-[[ "$(fdtget -t s "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t s "$DTB" \
     /soc@0/remoteproc@a21b000/iris compatible)" == "qcom,wcn3620" ]] \
     || die "DW01 DTB 的 WCNSS Iris 不是 qcom,wcn3620"
-[[ "$(fdtget -t s "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t s "$DTB" \
     /soc@0/remoteproc@4080000 status)" == "okay" ]] \
     || die "DW01 DTB 未启用 MPSS remoteproc"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /reserved-memory/rmtfs@87c00000 reg)" == "87c00000 e0000" ]] \
     || die "DW01 DTB 的 RMTFS reserved-memory 不匹配"
-[[ "$(fdtget -t s "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t s "$DTB" \
     /soc@0/sram@8600000 compatible)" == "qcom,msm8909-imem syscon simple-mfd" ]] \
     || die "DW01 DTB 的 IMEM syscon 不匹配"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /soc@0/sram@8600000 reg)" == "8600000 1000" ]] \
     || die "DW01 DTB 的 IMEM 地址不匹配"
-[[ "$(fdtget -t s "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t s "$DTB" \
     /soc@0/sram@8600000/reboot-mode compatible)" == "syscon-reboot-mode" ]] \
     || die "DW01 DTB 未启用 IMEM reboot-mode"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /soc@0/sram@8600000/reboot-mode offset)" == "65c" ]] \
     || die "DW01 DTB 的 IMEM reboot-mode 偏移不匹配"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /soc@0/sram@8600000/reboot-mode mode-bootloader)" == "77665500" ]] \
     || die "DW01 DTB 的 fastboot 重启魔数不匹配"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /soc@0/sram@8600000/reboot-mode mode-normal)" == "77665501" ]] \
     || die "DW01 DTB 的普通重启魔数不匹配"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /soc@0/sram@8600000/reboot-mode mode-recovery)" == "77665502" ]] \
     || die "DW01 DTB 的 recovery 重启魔数不匹配"
 for thermal_zone in cpu0-2-thermal cpu1-3-thermal; do
     thermal_trip="/thermal-zones/$thermal_zone/trips/trip-point0"
-    [[ "$(fdtget -t i "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" "$thermal_trip" temperature)" == "75000" ]] \
+    [[ "$(fdtget -t i "$DTB" "$thermal_trip" temperature)" == "75000" ]] \
         || die "$thermal_zone 被动降频阈值不是 75000 m°C"
-    [[ "$(fdtget -t i "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" "$thermal_trip" hysteresis)" == "3000" ]] \
+    [[ "$(fdtget -t i "$DTB" "$thermal_trip" hysteresis)" == "3000" ]] \
         || die "$thermal_zone 被动降频回差不是 3000 m°C"
     thermal_critical_trip="/thermal-zones/$thermal_zone/trips/cpu_crit"
-    [[ "$(fdtget -t s "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" "$thermal_critical_trip" type)" == "critical" ]] \
+    [[ "$(fdtget -t s "$DTB" "$thermal_critical_trip" type)" == "critical" ]] \
         || die "$thermal_zone 缺少 critical 保护"
-    [[ "$(fdtget -t i "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" "$thermal_critical_trip" temperature)" == "100000" ]] \
+    [[ "$(fdtget -t i "$DTB" "$thermal_critical_trip" temperature)" == "100000" ]] \
         || die "$thermal_zone 临界关机阈值不是 100000 m°C"
-    [[ "$(fdtget -t i "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" "$thermal_critical_trip" hysteresis)" == "2000" ]] \
+    [[ "$(fdtget -t i "$DTB" "$thermal_critical_trip" hysteresis)" == "2000" ]] \
         || die "$thermal_zone 临界关机回差不是 2000 m°C"
 done
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /reserved-memory/mpss@88000000 reg)" == "88000000 5500000" ]] \
     || die "DW01 DTB 的 MPSS reserved-memory 不匹配"
-[[ "$(fdtget -t x "$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb" \
+[[ "$(fdtget -t x "$DTB" \
     /reserved-memory/mba@8dc00000 reg)" == "8dc00000 100000" ]] \
     || die "DW01 DTB 的 MBA reserved-memory 不匹配"
 for symbol in QCOM_WCNSS_PIL QCOM_WCNSS_CTRL WCN36XX CFG80211 MAC80211 RPMSG_QCOM_SMD; do
