@@ -124,6 +124,12 @@ done
 UFI210_REPO_GNUPGHOME="${UFI210_REPO_GNUPGHOME:-}" \
     bash "$PROJECT_ROOT/scripts/build_kernel_deb_repo.sh" "$TARGET_OUT/deb" >/dev/null
 
+# apt 索引也加 target 前缀，避免多 target Release 中同名覆盖
+for meta in Packages Packages.gz Release Release.gpg InRelease; do
+    [[ -e "$TARGET_OUT/deb/$meta" ]] || continue
+    mv "$TARGET_OUT/deb/$meta" "$TARGET_OUT/deb/$TARGET-$meta"
+done
+
 rm -rf "$TARGET_OUT/stage"
 echo "刷机包：$TARGET_OUT/ufi210-$TARGET-$VERSION.zip"
 echo "内核 deb：$TARGET_OUT/deb"
