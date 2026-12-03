@@ -15,6 +15,7 @@ RUN apt-get update \
         debootstrap \
         device-tree-compiler \
         dosfstools \
+        dpkg-dev \
         e2fsprogs \
         file \
         flex \
