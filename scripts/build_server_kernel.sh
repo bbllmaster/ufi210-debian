@@ -20,6 +20,7 @@ OUT="${OUT_DIR:-$PROJECT_ROOT/out/mainline/kernel-server}"
 REFERENCE_CONFIG="$PROJECT_ROOT/configs/linux-msm8909-reference.config"
 PATCH_FILE="$PROJECT_ROOT/patches/linux/0001-arm-dts-qcom-add-zu02-dw01-minimal.patch"
 KERNEL_COMMIT="${KERNEL_COMMIT:-410d5647742474d7ed3eaa1b12aef09df18c2633}"
+KERNEL_REPO="${KERNEL_REPO:-https://github.com/weikaizhi4/linux.git}"
 TARGET="${TARGET:-zu02-dw01}"
 if [[ -f "$PROJECT_ROOT/targets/$TARGET.conf" ]]; then
     . "$PROJECT_ROOT/targets/$TARGET.conf"
@@ -28,6 +29,11 @@ DTB_NAME="${DTB_NAME:-qcom-msm8909-zu02-dw01.dtb}"
 
 log() { printf '[%(%H:%M:%S)T] %s\n' -1 "$*"; }
 
+if [[ ! -d "$DONOR/.git" ]]; then
+    log "缺少内核源码 donor，克隆 $KERNEL_REPO"
+    rm -rf "$DONOR"
+    git clone --filter=blob:none "$KERNEL_REPO" "$DONOR"
+fi
 [[ -d "$DONOR/.git" ]] || { echo "缺少内核源码 donor：$DONOR" >&2; exit 1; }
 if [[ ! -d "$SRC/.git" ]]; then
     log "从 donor 克隆 server 源码树"
