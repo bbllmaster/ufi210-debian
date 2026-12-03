@@ -1,0 +1,24 @@
+diff --git a/drivers/net/wireless/ath/wcn36xx/smd.c b/drivers/net/wireless/ath/wcn36xx/smd.c
+index 813553edc..1d9984f97 100644
+--- a/drivers/net/wireless/ath/wcn36xx/smd.c
++++ b/drivers/net/wireless/ath/wcn36xx/smd.c
+@@ -1041,8 +1041,8 @@ int wcn36xx_smd_switch_channel(struct wcn36xx *wcn,
+ 	INIT_HAL_MSG(msg_body, WCN36XX_HAL_CH_SWITCH_REQ);
+ 
+ 	msg_body.channel_number = (u8)ch;
+-	msg_body.tx_mgmt_power = 0xbf;
+-	msg_body.max_tx_power = 0xbf;
++	msg_body.tx_mgmt_power = 10;
++	msg_body.max_tx_power = 10;
+ 	memcpy(msg_body.self_sta_mac_addr, vif->addr, ETH_ALEN);
+ 
+ 	PREPARE_HAL_BUF(wcn->hal_buf, msg_body);
+@@ -1289,7 +1289,7 @@ int wcn36xx_smd_join(struct wcn36xx *wcn, const u8 *bssid, u8 *vif, u8 ch)
+ 
+ 	msg_body.link_state = WCN36XX_HAL_LINK_PREASSOC_STATE;
+ 
+-	msg_body.max_tx_power = 0xbf;
++	msg_body.max_tx_power = 10;
+ 	PREPARE_HAL_BUF(wcn->hal_buf, msg_body);
+ 
+ 	wcn36xx_dbg(WCN36XX_DBG_HAL,

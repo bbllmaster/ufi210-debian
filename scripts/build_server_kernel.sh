@@ -52,6 +52,11 @@ if [[ "${WCN36XX_NO_PWR_CTRL:-0}" == "1" ]] && ! grep -q 'TX_PWR_CTRL_ENABLE, 0'
     git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0004-wcn36xx-disable-pwr-ctrl.patch"
     log "已应用关闭功率控制实验补丁"
 fi
+if [[ -n "${WCN36XX_MAX_POWER_DBM:-}" ]] \
+    && ! grep -q 'msg_body.max_tx_power = 10;' "$SRC/drivers/net/wireless/ath/wcn36xx/smd.c"; then
+    git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0005-wcn36xx-max-tx-power-10.patch"
+    log "已应用 max_tx_power=10dBm 实验补丁"
+fi
 if [[ -f "$SRC/arch/arm/boot/dts/qcom/qcom-msm8909-zu02-dw01.dts" ]]; then
     log "DTS 补丁已应用"
 else
