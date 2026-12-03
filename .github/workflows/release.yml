@@ -24,7 +24,8 @@ jobs:
         target: [zu02-dw01, jz04_v21]
     env:
       TARGET: ${{ matrix.target }}
-      BUILD_TMPFS_SIZE: 4g
+      BUILD_TMPFS_SIZE: 6g
+      JOBS: 4
       SOURCE_ROOT: /work/.build/msm8909-kernel-source
     steps:
       - name: 检出源码
