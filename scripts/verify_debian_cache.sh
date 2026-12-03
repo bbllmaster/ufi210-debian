@@ -1366,8 +1366,10 @@ vmlinuz_bytes="$(stat -c %s "$KERNEL_DIR/vmlinuz")"
 [[ "$(manifest_value qcdt_version)" == "3" ]] || die "QCDT 版本不是 3"
 [[ "$(manifest_value qcdt_record_count)" == "30" ]] || die "QCDT 记录数不是 30"
 [[ "$(manifest_value qcdt_unique_dtb_count)" == "1" ]] || die "QCDT 不是唯一 DTB"
-[[ "$(sha256sum "$tmp_dir/boot-analysis/dtb/dtb_00_dw01-zu02-main-v1-1.dtb" | awk '{print $1}')" \
-    == "$(manifest_value dtb_sha256)" ]] || die "QCDT 内 DW01 DTB 不匹配"
+qcdt_dtb="$(find "$tmp_dir/boot-analysis/dtb" -maxdepth 1 -name '*.dtb' 2>/dev/null | sort | head -1)"
+[[ -n "$qcdt_dtb" ]] || die "QCDT 内未解析到 DTB"
+[[ "$(sha256sum "$qcdt_dtb" | awk '{print $1}')" \
+    == "$(manifest_value dtb_sha256)" ]] || die "QCDT 内 DTB 与构建 DTB 不匹配"
 
 log "Debian ${TARGET_PARTITION} 静态验收全部通过"
 printf 'rootfs=%s\n' "$IMAGE"
