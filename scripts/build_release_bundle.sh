@@ -110,6 +110,13 @@ bash "$PROJECT_ROOT/scripts/build_kernel_deb.sh" \
     --boot "$SERVER_BOOT" --variant server --target "$TARGET" \
     --version "${VERSION#v}" --output "$TARGET_OUT/deb" >/dev/null
 
+# 文件名加 target 前缀，避免两个 target 的 deb 在 Release 中同名覆盖
+for deb in "$TARGET_OUT"/deb/ufi210-kernel-image*_"${VERSION#v}"_armhf.deb; do
+    [[ -e "$deb" ]] || continue
+    base="$(basename "$deb")"
+    mv "$deb" "$TARGET_OUT/deb/ufi210-$TARGET-${base#ufi210-}"
+done
+
 UFI210_REPO_GNUPGHOME="${UFI210_REPO_GNUPGHOME:-}" \
     bash "$PROJECT_ROOT/scripts/build_kernel_deb_repo.sh" "$TARGET_OUT/deb" >/dev/null
 
