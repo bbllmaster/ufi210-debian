@@ -40,6 +40,10 @@ case "$TARGET" in
         ROOTFS_DIR="${ROOTFS_DIR:-$PROJECT_ROOT/out/mainline/trixie/jz04_v21/debian-large-rootfs}"
         SERVER_BOOT="${SERVER_BOOT:-$PROJECT_ROOT/out/mainline/kernel-jz04/boot-jz04dts.img}"
         ;;
+    ufi_main_v1_13|ufi_main_v1.13)
+        ROOTFS_DIR="${ROOTFS_DIR:-$PROJECT_ROOT/out/mainline/trixie/$TARGET/debian-large-rootfs}"
+        SERVER_BOOT="${SERVER_BOOT:-$PROJECT_ROOT/out/mainline/kernel-$TARGET/boot.img}"
+        ;;
     *) echo "未知 target：$TARGET" >&2; exit 2 ;;
 esac
 
