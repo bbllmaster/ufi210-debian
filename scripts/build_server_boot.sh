@@ -8,7 +8,10 @@ KERNEL_DIR="${KERNEL_DIR:-$PROJECT_ROOT/out/mainline/kernel-server}"
 INITRAMFS="${INITRAMFS:-$PROJECT_ROOT/out/mainline/trixie/debian-large-rootfs/initramfs-zu02-debian}"
 REFERENCE_BOOT="${REFERENCE_BOOT:-$PROJECT_ROOT/resource/backup/${TARGET:-zu02-dw01}/19.boot.img}"
 OUTPUT="${OUTPUT:-$KERNEL_DIR/boot-no-gps-no-modem.img}"
-DTB="$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb"
+if [[ -f "$PROJECT_ROOT/targets/${TARGET:-zu02-dw01}.conf" ]]; then
+    . "$PROJECT_ROOT/targets/${TARGET:-zu02-dw01}.conf"
+fi
+DTB="$KERNEL_DIR/${DTB_NAME:-qcom-msm8909-zu02-dw01.dtb}"
 KERNEL="$KERNEL_DIR/vmlinuz"
 MANIFEST="$KERNEL_DIR/BUILD-MANIFEST.txt"
 

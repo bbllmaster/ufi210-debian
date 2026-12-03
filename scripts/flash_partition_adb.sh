@@ -12,10 +12,10 @@ ADB="${ADB:-adb}"
 SERIAL="${ADB_SERIAL:-}"
 
 case "$PARTITION" in
-    boot)     DEV=/dev/block/mmcblk0p20 ;;
-    system)   DEV=/dev/block/mmcblk0p21 ;;
-    cache)    DEV=/dev/block/mmcblk0p23 ;;
-    userdata) DEV=/dev/block/mmcblk0p29 ;;
+    boot)     DEV=/dev/mmcblk0p20 ;;
+    system)   DEV=/dev/mmcblk0p21 ;;
+    cache)    DEV=/dev/mmcblk0p23 ;;
+    userdata) DEV=/dev/mmcblk0p29 ;;
     *) echo "不支持的分区：$PARTITION" >&2; exit 2 ;;
 esac
 

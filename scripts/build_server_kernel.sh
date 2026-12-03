@@ -20,7 +20,11 @@ OUT="${OUT_DIR:-$PROJECT_ROOT/out/mainline/kernel-server}"
 REFERENCE_CONFIG="$PROJECT_ROOT/configs/linux-msm8909-reference.config"
 PATCH_FILE="$PROJECT_ROOT/patches/linux/0001-arm-dts-qcom-add-zu02-dw01-minimal.patch"
 KERNEL_COMMIT="${KERNEL_COMMIT:-410d5647742474d7ed3eaa1b12aef09df18c2633}"
-DTB_NAME="qcom-msm8909-zu02-dw01.dtb"
+TARGET="${TARGET:-zu02-dw01}"
+if [[ -f "$PROJECT_ROOT/targets/$TARGET.conf" ]]; then
+    . "$PROJECT_ROOT/targets/$TARGET.conf"
+fi
+DTB_NAME="${DTB_NAME:-qcom-msm8909-zu02-dw01.dtb}"
 
 log() { printf '[%(%H:%M:%S)T] %s\n' -1 "$*"; }
 
@@ -47,6 +51,15 @@ if [[ -f "$SRC/arch/arm/boot/dts/qcom/qcom-msm8909-zu02-dw01.dts" ]]; then
 else
     git -C "$SRC" apply "$PATCH_FILE"
     log "DTS 补丁已应用"
+fi
+
+target_dts="$PROJECT_ROOT/patches/linux/dts/${DTB_NAME%.dtb}.dts"
+if [[ -f "$target_dts" ]]; then
+    install -m 0644 "$target_dts" "$SRC/arch/arm/boot/dts/qcom/${DTB_NAME%.dtb}.dts"
+    if ! grep -q "$DTB_NAME" "$SRC/arch/arm/boot/dts/qcom/Makefile"; then
+        printf 'dtb-$(CONFIG_ARCH_QCOM) += %s\n' "$DTB_NAME" >> "$SRC/arch/arm/boot/dts/qcom/Makefile"
+    fi
+    log "已加入目标 DTS：${DTB_NAME%.dtb}.dts"
 fi
 
 mkdir -p "$OBJ" "$OUT"
