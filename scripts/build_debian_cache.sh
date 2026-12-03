@@ -87,7 +87,11 @@ export E2FSPROGS_FAKE_TIME="$SOURCE_DATE_EPOCH"
 
 KERNEL_DIR="$PROJECT_ROOT/out/mainline/kernel"
 KERNEL="$KERNEL_DIR/vmlinuz"
-DTB="$KERNEL_DIR/qcom-msm8909-zu02-dw01.dtb"
+TARGET="${TARGET:-zu02-dw01}"
+if [[ -f "$PROJECT_ROOT/targets/$TARGET.conf" ]]; then
+    . "$PROJECT_ROOT/targets/$TARGET.conf"
+fi
+DTB="$KERNEL_DIR/${DTB_NAME:-qcom-msm8909-zu02-dw01.dtb}"
 MODULES="$KERNEL_DIR/modules-$KERNEL_RELEASE.tar.xz"
 INITRAMFS_BUILD_SCRIPT="$PROJECT_ROOT/scripts/build_debian_initramfs.sh"
 INODE_TIME_TOOL="$PROJECT_ROOT/scripts/normalize_ext4_inode_times.py"
