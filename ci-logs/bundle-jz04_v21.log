@@ -1,0 +1,4 @@
+dpkg-scanpackages: warning: Packages in archive but missing from override file:
+dpkg-scanpackages: warning:   ufi210-kernel-image ufi210-kernel-image-server
+dpkg-scanpackages: info: Wrote 2 entries to output Packages file.
+/work/scripts/build_kernel_deb_repo.sh: line 9: apt-ftparchive: command not found

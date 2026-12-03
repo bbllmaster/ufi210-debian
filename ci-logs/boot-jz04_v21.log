@@ -1,0 +1,4 @@
+wrote /work/out/mainline/kernel-server/boot.img
+kernel=8761856 ramdisk=2675517 qcdt=32768 page=2048
+cmdline=console=ttyMSM0,115200n8 console=tty0 earlycon panic=0 loglevel=8 ignore_loglevel clk_ignore_unused pd_ignore_unused reboot=warm root=/dev/mapper/ufi210-root rootfstype=ext4 rw rootwait modprobe.blacklist=qcom_q6v5_mss,qcom_bam_dmux,rpmsg_wwan_ctrl
+wrote /work/out/mainline/kernel-server/boot.img
