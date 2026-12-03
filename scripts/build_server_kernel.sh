@@ -38,6 +38,10 @@ if [[ "${WCN36XX_3610_CFG:-0}" == "1" ]] && ! grep -q 'RETRYRATE_SECONDARY, 131'
     git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0003-wcn36xx-wcn3610-cfg.patch"
     log "已应用 WCN3610 参数实验补丁"
 fi
+if [[ "${WCN36XX_NO_PWR_CTRL:-0}" == "1" ]] && ! grep -q 'TX_PWR_CTRL_ENABLE, 0' "$SRC/drivers/net/wireless/ath/wcn36xx/smd.c"; then
+    git -C "$SRC" apply "$PROJECT_ROOT/patches/linux/0004-wcn36xx-disable-pwr-ctrl.patch"
+    log "已应用关闭功率控制实验补丁"
+fi
 if [[ -f "$SRC/arch/arm/boot/dts/qcom/qcom-msm8909-zu02-dw01.dts" ]]; then
     log "DTS 补丁已应用"
 else
