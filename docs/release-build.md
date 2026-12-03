@@ -34,18 +34,20 @@ scripts/build_release_bundle.sh --target jz04_v21  --version v1.3
 3. 用 `create_deterministic_zip.py` 打稳定 zip
 4. 构建 normal/server 两个 deb，生成 apt 索引（有 `UFI210_REPO_GNUPGHOME` 时签名）
 
-## GitHub Actions
+## GitHub Actions（托管 runner）
 
 `.github/workflows/release.yml`：
 
 - 触发：`workflow_dispatch`（输入版本号）或推送 `v*` tag
-- Runner：`self-hosted`，因为构建需要仓库外的私有输入：
-  - `resource/backup/zu02-dw01/`
-  - `resource/backup/jz04_v21/`
-  - 已构建的 `out/mainline/...` 产物
-- 步骤：checkout → 对两个 target 跑 `build_release_bundle.sh` → 上传 artifact → tag 构建时创建 Release
+- Runner：`ubuntu-22.04`（公开仓库 4 vCPU / 16 GB / 14 GB 磁盘）
+- 构建输入来自仓库内 `resource/public-inputs/<target>/`：
+  - `19.boot.img`（原厂 boot，用于 QCDT）
+  - `0.modem/image/` 所需固件子集
+  - NV 用同尺寸全零占位文件现场生成，公开输入不含 MAC
+- 步骤：释放磁盘 → 准备输入 → `build.sh`（内核 + 根卷）→ server 内核 → server boot → 发布包 → 上传 artifact → tag 时创建 Release
+- 磁盘实测约 6–7 GB，`BUILD_TMPFS_SIZE=4g`
 
-公共 CI（`ci.yml`）只做静态检查与单测，不涉及私有输入。
+公共 CI（`ci.yml`）只做静态检查与单测。
 
 ### 注册 self-hosted runner
 

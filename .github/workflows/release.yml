@@ -15,43 +15,83 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: self-hosted
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         target: [zu02-dw01, jz04_v21]
+    env:
+      TARGET: ${{ matrix.target }}
+      BUILD_TMPFS_SIZE: 4g
+      SOURCE_ROOT: /work/.build/msm8909-kernel-source
     steps:
       - name: 检出源码
         uses: actions/checkout@v5
+
+      - name: 释放磁盘空间
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
 
       - name: 解析版本
         id: ver
         run: |
           version="${{ github.event.inputs.version }}"
-          if [ -z "$version" ]; then
-            version="${GITHUB_REF_NAME}"
-          fi
+          if [ -z "$version" ]; then version="${GITHUB_REF_NAME}"; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: 生成发布包（${{ matrix.target }}）
+      - name: 准备构建输入
         run: |
-          bash scripts/build_release_bundle.sh \
-            --target "${{ matrix.target }}" \
-            --version "${{ steps.ver.outputs.version }}" \
-            --out "$RUNNER_TEMP/ufi210-release"
+          set -euo pipefail
+          mkdir -p "resource/backup/$TARGET/persist"
+          cp "resource/public-inputs/$TARGET/19.boot.img" "resource/backup/$TARGET/"
+          rm -rf "resource/backup/$TARGET/0.modem"
+          cp -a "resource/public-inputs/$TARGET/0.modem" "resource/backup/$TARGET/"
+          dd if=/dev/zero of="resource/backup/$TARGET/persist/WCNSS_qcom_wlan_nv.bin" bs=31723 count=1 status=none
+
+      - name: 构建根卷与正常内核
+        env:
+          OUT_DIR: /work/out/mainline/trixie/${{ matrix.target }}/debian-large-rootfs
+        run: bash build.sh
+
+      - name: 构建 server 内核
+        run: |
+          docker run --rm --privileged -v "$PWD:/work" -w /work \
+            -e TARGET="$TARGET" -e JOBS=4 \
+            -e SOURCE_ROOT="$SOURCE_ROOT" \
+            -e OUT_DIR="/work/out/mainline/kernel-$TARGET" \
+            --entrypoint bash ufi210-debian-builder \
+            -c 'bash scripts/build_server_kernel.sh'
+
+      - name: 组装 server boot
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e TARGET="$TARGET" \
+            -e KERNEL_DIR="/work/out/mainline/kernel-$TARGET" \
+            -e OUTPUT="/work/out/mainline/kernel-$TARGET/boot.img" \
+            --entrypoint bash ufi210-debian-builder \
+            -c 'bash scripts/build_server_boot.sh'
+
+      - name: 生成发布包
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e TARGET="$TARGET" \
+            --entrypoint bash ufi210-debian-builder \
+            -c "bash scripts/build_release_bundle.sh --target $TARGET --version ${{ steps.ver.outputs.version }} --out /work/out/release"
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
           name: ufi210-${{ matrix.target }}-${{ steps.ver.outputs.version }}
-          path: ${{ runner.temp }}/ufi210-release/${{ steps.ver.outputs.version }}/${{ matrix.target }}
+          path: out/release/${{ steps.ver.outputs.version }}/${{ matrix.target }}
           if-no-files-found: error
 
   publish:
-    needs: release
+    needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: self-hosted
+    runs-on: ubuntu-22.04
     steps:
       - name: 下载产物
         uses: actions/download-artifact@v4
