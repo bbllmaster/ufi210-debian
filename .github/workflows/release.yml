@@ -53,8 +53,6 @@ jobs:
           dd if=/dev/zero of="resource/backup/$TARGET/persist/WCNSS_qcom_wlan_nv.bin" bs=31723 count=1 status=none
 
       - name: 构建根卷与正常内核
-        env:
-          OUT_DIR: /work/out/mainline/trixie/${{ matrix.target }}/debian-large-rootfs
         run: |
           set -o pipefail
           bash build.sh 2>&1 | tee build.log
@@ -68,7 +66,7 @@ jobs:
             -e TARGET="$TARGET" -e JOBS=4 \
             -e SOURCE_ROOT="$SOURCE_ROOT" \
             -e BUILD_DIR=/build/server-kernel \
-            -e OUT_DIR="/work/out/mainline/kernel-$TARGET" \
+            -e OUT_DIR="/work/out/mainline/kernel-server" \
             --entrypoint bash ufi210-debian-builder \
             -c 'bash scripts/build_server_kernel.sh' 2>&1 | tee server-build.log
           test -f server-build.log
@@ -78,9 +76,9 @@ jobs:
           set -o pipefail
           docker run --rm -v "$PWD:/work" -w /work \
             -e TARGET="$TARGET" \
-            -e KERNEL_DIR="/work/out/mainline/kernel-$TARGET" \
-            -e OUTPUT="/work/out/mainline/kernel-$TARGET/boot.img" \
-            -e INITRAMFS="/work/out/mainline/trixie/$TARGET/debian-large-rootfs/initramfs-zu02-debian" \
+            -e KERNEL_DIR="/work/out/mainline/kernel-server" \
+            -e OUTPUT="/work/out/mainline/kernel-server/boot.img" \
+            -e INITRAMFS="/work/out/mainline/trixie/debian-large-rootfs/initramfs-zu02-debian" \
             --entrypoint bash ufi210-debian-builder \
             -c 'bash scripts/build_server_boot.sh' 2>&1 | tee boot-build.log
           test -f boot-build.log
@@ -92,8 +90,8 @@ jobs:
             -e TARGET="$TARGET" \
             --entrypoint bash ufi210-debian-builder \
             -c "bash scripts/build_release_bundle.sh --target $TARGET --version ${{ steps.ver.outputs.version }} \
-                  --rootfs-dir /work/out/mainline/trixie/$TARGET/debian-large-rootfs \
-                  --server-boot /work/out/mainline/kernel-$TARGET/boot.img \
+                  --rootfs-dir /work/out/mainline/trixie/debian-large-rootfs \
+                  --server-boot /work/out/mainline/kernel-server/boot.img \
                   --out /work/out/release" 2>&1 | tee bundle.log
           test -f bundle.log
 
