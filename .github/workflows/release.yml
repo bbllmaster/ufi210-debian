@@ -75,15 +75,19 @@ jobs:
             -e TARGET="$TARGET" \
             -e KERNEL_DIR="/work/out/mainline/kernel-$TARGET" \
             -e OUTPUT="/work/out/mainline/kernel-$TARGET/boot.img" \
+            -e INITRAMFS="/work/out/mainline/trixie/$TARGET/debian-large-rootfs/initramfs-zu02-debian" \
             --entrypoint bash ufi210-debian-builder \
-            -c 'bash scripts/build_server_boot.sh'
+            -c 'bash scripts/build_server_boot.sh' 2>&1 | tee boot-build.log
 
       - name: 生成发布包
         run: |
           docker run --rm -v "$PWD:/work" -w /work \
             -e TARGET="$TARGET" \
             --entrypoint bash ufi210-debian-builder \
-            -c "bash scripts/build_release_bundle.sh --target $TARGET --version ${{ steps.ver.outputs.version }} --out /work/out/release"
+            -c "bash scripts/build_release_bundle.sh --target $TARGET --version ${{ steps.ver.outputs.version }} \
+                  --rootfs-dir /work/out/mainline/trixie/$TARGET/debian-large-rootfs \
+                  --server-boot /work/out/mainline/kernel-$TARGET/boot.img \
+                  --out /work/out/release" 2>&1 | tee bundle.log
 
       - name: 失败时上传构建日志
         if: failure()
@@ -91,6 +95,8 @@ jobs:
           mkdir -p ci-logs
           cp build.log "ci-logs/build-${{ matrix.target }}.log" 2>/dev/null || true
           cp server-build.log "ci-logs/server-${{ matrix.target }}.log" 2>/dev/null || true
+          cp boot-build.log "ci-logs/boot-${{ matrix.target }}.log" 2>/dev/null || true
+          cp bundle.log "ci-logs/bundle-${{ matrix.target }}.log" 2>/dev/null || true
           git config user.name "ci"
           git config user.email "ci@localhost"
           git checkout -B "ci-log-${{ github.run_id }}-${{ matrix.target }}"
