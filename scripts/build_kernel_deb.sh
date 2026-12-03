@@ -37,6 +37,12 @@ case "$VARIANT" in
     *) echo "variant 只能是 server 或 normal" >&2; exit 2 ;;
 esac
 
+TARGET_CONF="$PWD/targets/$TARGET.conf"
+if [[ -f "$TARGET_CONF" ]]; then
+    . "$TARGET_CONF"
+fi
+MODEL="${DTB_MODEL:-}"
+
 STAGE="$PWD/.build/deb/${PKG}_${VERSION}"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/lib/ufi210/boot" "$STAGE/usr/lib/ufi210/kernel" "$STAGE/etc/ufi210"
@@ -49,6 +55,7 @@ target=$TARGET
 variant=$VARIANT
 version=$VERSION
 boot_sha256=$BOOT_SHA
+model='$MODEL'
 EOF
 
 cat > "$STAGE/DEBIAN/control" <<EOF
@@ -79,6 +86,16 @@ fi
 if [ ! -s "$IMG" ]; then
     echo "ufi210-kernel: 缺少 $IMG" >&2
     exit 1
+fi
+
+MODEL="$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)"
+. /etc/ufi210/kernel-target 2>/dev/null || true
+if [ -n "${model:-}" ] && [ -n "$MODEL" ] && [ "$MODEL" != "$model" ]; then
+    echo "ufi210-kernel: 设备 model '$MODEL' 与包 '$model' 不匹配，拒绝写入" >&2
+    echo "ufi210-kernel: 确需写入请设置 UFI210_KERNEL_FORCE=1" >&2
+    if [ "${UFI210_KERNEL_FORCE:-0}" != "1" ]; then
+        exit 1
+    fi
 fi
 
 mkdir -p "$BACKUP_DIR"
