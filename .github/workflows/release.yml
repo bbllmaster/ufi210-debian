@@ -55,10 +55,13 @@ jobs:
       - name: 构建根卷与正常内核
         env:
           OUT_DIR: /work/out/mainline/trixie/${{ matrix.target }}/debian-large-rootfs
-        run: bash build.sh 2>&1 | tee build.log
+        run: |
+          set -o pipefail
+          bash build.sh 2>&1 | tee build.log
 
       - name: 构建 server 内核
         run: |
+          set -o pipefail
           docker run --rm --privileged \
             --tmpfs /build:rw,exec,dev,nosuid,size=6g \
             -v "$PWD:/work" -w /work \
@@ -68,9 +71,11 @@ jobs:
             -e OUT_DIR="/work/out/mainline/kernel-$TARGET" \
             --entrypoint bash ufi210-debian-builder \
             -c 'bash scripts/build_server_kernel.sh' 2>&1 | tee server-build.log
+          test -f server-build.log
 
       - name: 组装 server boot
         run: |
+          set -o pipefail
           docker run --rm -v "$PWD:/work" -w /work \
             -e TARGET="$TARGET" \
             -e KERNEL_DIR="/work/out/mainline/kernel-$TARGET" \
@@ -78,9 +83,11 @@ jobs:
             -e INITRAMFS="/work/out/mainline/trixie/$TARGET/debian-large-rootfs/initramfs-zu02-debian" \
             --entrypoint bash ufi210-debian-builder \
             -c 'bash scripts/build_server_boot.sh' 2>&1 | tee boot-build.log
+          test -f boot-build.log
 
       - name: 生成发布包
         run: |
+          set -o pipefail
           docker run --rm -v "$PWD:/work" -w /work \
             -e TARGET="$TARGET" \
             --entrypoint bash ufi210-debian-builder \
@@ -88,6 +95,14 @@ jobs:
                   --rootfs-dir /work/out/mainline/trixie/$TARGET/debian-large-rootfs \
                   --server-boot /work/out/mainline/kernel-$TARGET/boot.img \
                   --out /work/out/release" 2>&1 | tee bundle.log
+          test -f bundle.log
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ufi210-${{ matrix.target }}-${{ steps.ver.outputs.version }}
+          path: out/release/${{ steps.ver.outputs.version }}/${{ matrix.target }}
+          if-no-files-found: error
 
       - name: 失败时上传构建日志
         if: failure()
@@ -104,12 +119,6 @@ jobs:
           git commit -m "ci log ${{ matrix.target }} run ${{ github.run_id }}" || true
           git push -f origin "HEAD:ci-log-${{ github.run_id }}-${{ matrix.target }}"
 
-      - name: 上传产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: ufi210-${{ matrix.target }}-${{ steps.ver.outputs.version }}
-          path: out/release/${{ steps.ver.outputs.version }}/${{ matrix.target }}
-          if-no-files-found: error
 
   publish:
     needs: build
