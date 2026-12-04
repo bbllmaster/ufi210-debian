@@ -31,6 +31,13 @@ done
 [[ -s "$BOOT_IMG" ]] || { echo "缺少 boot 镜像：$BOOT_IMG" >&2; exit 1; }
 [[ -n "$VERSION" ]] || { echo "缺少 --version" >&2; exit 1; }
 
+# normal 包不能混进 server boot（cmdline 带 modprobe.blacklist 会禁用 modem）
+if [[ "$VARIANT" == "normal" ]] \
+    && head -c 1632 "$BOOT_IMG" | grep -aq 'modprobe.blacklist'; then
+    echo "boot 镜像带 modprobe.blacklist，疑似 server boot，拒绝打包 normal" >&2
+    exit 1
+fi
+
 case "$VARIANT" in
     server) PKG=ufi210-kernel-image-server; OTHER_PKG=ufi210-kernel-image ;;
     normal) PKG=ufi210-kernel-image; OTHER_PKG=ufi210-kernel-image-server ;;
