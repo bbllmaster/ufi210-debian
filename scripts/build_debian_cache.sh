@@ -16,6 +16,11 @@ if [[ -f "$PROJECT_ROOT/targets/$TARGET.conf" ]]; then
     . "$PROJECT_ROOT/targets/$TARGET.conf"
 fi
 TARGET_PARTITION="${TARGET_PARTITION:-cache}"
+MODEM_MANAGER_VARIANT="${MODEM_MANAGER_VARIANT:-}"
+MODEM_MANAGER_MM120_URL="${MODEM_MANAGER_MM120_URL:-}"
+MODEM_MANAGER_MM120_SHA256="${MODEM_MANAGER_MM120_SHA256:-}"
+MODEM_MANAGER_DROPIN_SOURCE="$PROJECT_ROOT/patches/modem-mm120/zzz-ufi210-mm120.conf"
+MODEM_MANAGER_INSTALL_SCRIPT="$PROJECT_ROOT/scripts/install_modem_mm120.sh"
 DEBIAN_SNAPSHOT_TIMESTAMP="20260903T000000Z"
 SNAPSHOT_DOWNLOAD_RETRIES=5
 SNAPSHOT_CANONICAL_ORIGIN="https://snapshot.debian.org"
@@ -222,6 +227,22 @@ for firmware_name in "${WCNSS_FIRMWARE_FILES[@]}"; do
     [[ -s "$WCNSS_FIRMWARE_DIR/$firmware_name" ]] \
         || die "缺少 WCNSS 固件：$WCNSS_FIRMWARE_DIR/$firmware_name"
 done
+case "$MODEM_MANAGER_VARIANT" in
+    "")
+        ;;
+    mm120)
+        [[ -n "$MODEM_MANAGER_MM120_URL" && -n "$MODEM_MANAGER_MM120_SHA256" ]] \
+            || die "MODEM_MANAGER_VARIANT=mm120 需要 URL 与 SHA256"
+        [[ -s "$MODEM_MANAGER_DROPIN_SOURCE" ]] \
+            || die "缺少输入文件：$MODEM_MANAGER_DROPIN_SOURCE"
+        [[ -s "$MODEM_MANAGER_INSTALL_SCRIPT" ]] \
+            || die "缺少输入文件：$MODEM_MANAGER_INSTALL_SCRIPT"
+        require_command dpkg-deb
+        ;;
+    *)
+        die "未知 MODEM_MANAGER_VARIANT：$MODEM_MANAGER_VARIANT"
+        ;;
+esac
 if [[ -n "${DEBIAN_MIRROR+x}" || -n "${DEBIAN_SECURITY_MIRROR+x}" ]]; then
     die "正式构建已固定 Debian Snapshot，不再接受 DEBIAN_MIRROR/DEBIAN_SECURITY_MIRROR 覆盖"
 fi
@@ -320,6 +341,7 @@ if [[ "$FORCE" != "1" && "$rootfs_artifacts_present" == 1 \
     && grep -qx "wwan_ip_script_sha256=$wwan_ip_script_sha256" "$MANIFEST" \
     && grep -qx "wwan_diagnose_script_sha256=$wwan_diagnose_script_sha256" "$MANIFEST" \
     && grep -qx "modem_doctor_script_sha256=$modem_doctor_script_sha256" "$MANIFEST" \
+    && grep -qx "modem_manager_variant=$MODEM_MANAGER_VARIANT" "$MANIFEST" \
     && grep -qx "nmtui_wrapper_sha256=$nmtui_wrapper_sha256" "$MANIFEST" \
     && grep -qx "reboot_compat_source_sha256=$reboot_compat_source_sha256" "$MANIFEST" \
     && grep -qx "wifi_ap_profile_sha256=$wifi_ap_profile_sha256" "$MANIFEST" \
@@ -610,6 +632,13 @@ install -m 0755 "$WWAN_IP_SCRIPT" "$ROOTFS/etc/NetworkManager/dispatcher.d/90-uf
 install -m 0755 "$WWAN_DIAGNOSE_SCRIPT" "$ROOTFS/usr/sbin/ufi210-wwan-diagnose"
 install -m 0755 "$MODEM_DOCTOR_SCRIPT" "$ROOTFS/usr/sbin/ufi210-doctor"
 install -m 0755 "$MODEM_SERVICE_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem"
+if [[ "$MODEM_MANAGER_VARIANT" == mm120 ]]; then
+    bash "$MODEM_MANAGER_INSTALL_SCRIPT" \
+        "$ROOTFS" "$PACKAGE_CACHE_DIR" \
+        "$MODEM_MANAGER_MM120_URL" "$MODEM_MANAGER_MM120_SHA256" \
+        "$MODEM_MANAGER_DROPIN_SOURCE"
+fi
+
 install -m 0755 "$NMTUI_WRAPPER" "$ROOTFS/usr/local/bin/nmtui"
 arm-linux-gnueabihf-gcc \
     -Os -static -fno-ident -fno-asynchronous-unwind-tables \
@@ -1227,6 +1256,7 @@ tarball_sha256="$(sha256sum "$ROOTFS_TARBALL" | awk '{print $1}')"
     printf 'wwan_ip_script_sha256=%s\n' "$wwan_ip_script_sha256"
     printf 'wwan_diagnose_script_sha256=%s\n' "$wwan_diagnose_script_sha256"
     printf 'modem_doctor_script_sha256=%s\n' "$modem_doctor_script_sha256"
+    printf 'modem_manager_variant=%s\n' "$MODEM_MANAGER_VARIANT"
     printf 'nmtui_wrapper_sha256=%s\n' "$nmtui_wrapper_sha256"
     printf 'reboot_compat_source_sha256=%s\n' "$reboot_compat_source_sha256"
     printf 'reboot_compat_binary_sha256=%s\n' "$reboot_compat_binary_sha256"

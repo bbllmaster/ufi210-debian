@@ -876,6 +876,25 @@ for required_path in \
     grep -Fqx "$required_path" "$tmp_dir/rootfs-files.txt" \
         || die "rootfs 缺少：$required_path"
 done
+if [[ "${MODEM_MANAGER_VARIANT:-}" == mm120 ]]; then
+    mm120_root="$tmp_dir/rootfs-meta/opt/mm120"
+    [[ -x "$mm120_root/usr/sbin/ModemManager" ]] \
+        || die "rootfs 缺少侧载的 /opt/mm120/usr/sbin/ModemManager"
+    mm120_dropin="$tmp_dir/rootfs-meta/etc/systemd/system/ModemManager.service.d/zzz-ufi210-mm120.conf"
+    [[ -s "$mm120_dropin" ]] || die "rootfs 缺少 zzz-ufi210-mm120.conf"
+    grep -Fq 'ExecStart=/opt/mm120/usr/sbin/ModemManager' "$mm120_dropin" \
+        || die "zzz-ufi210-mm120.conf 的 ExecStart 未指向 /opt/mm120"
+    if grep -Eq '^[[:space:]]*ExecStart=/usr/sbin/ModemManager' "$mm120_dropin"; then
+        die "zzz-ufi210-mm120.conf 的 ExecStart 仍指向系统 /usr/sbin/ModemManager"
+    fi
+    grep -Fq -- '--test-plugin-dir=/opt/mm120/usr/lib/arm-linux-gnueabihf/ModemManager' \
+        "$mm120_dropin" \
+        || die "zzz-ufi210-mm120.conf 缺少 --test-plugin-dir，会加载系统 1.24 插件"
+    last_dropin="$(find "$tmp_dir/rootfs-meta/etc/systemd/system/ModemManager.service.d" \
+        -maxdepth 1 -name '*.conf' -printf '%f\n' | sort | tail -1)"
+    [[ "$last_dropin" == "zzz-ufi210-mm120.conf" ]] \
+        || die "存在排序更靠后的 drop-in 会顶掉 mm120：$last_dropin"
+fi
 for module_name in qcom_q6v5_mss qcom_bam_dmux rpmsg_wwan_ctrl; do
     grep -Eq "/${module_name}\.ko(\.(gz|xz|zst))?$" "$tmp_dir/rootfs-files.txt" \
         || die "rootfs 缺少内核模块：$module_name"
