@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+import re
 import unittest
 
 
@@ -20,6 +21,16 @@ USB_ADB_EXPERIMENT = (
 )
 USB_ADB_TEST = Path(__file__).with_name("test_debian_usb_adb_experimental.ps1")
 SCRIPTS = Path(__file__).parent
+
+
+def bash_int(path: Path, name: str) -> int:
+    """读取 bash 脚本里 `NAME=<十进制字面量>` 的数值。"""
+    match = re.search(
+        rf"^{re.escape(name)}=(\d+)$", path.read_text(encoding="utf-8"), re.MULTILINE
+    )
+    if match is None:
+        raise AssertionError(f"{path.name} 缺少 {name} 的数值定义")
+    return int(match.group(1))
 
 
 class LargeRootfsLayoutTests(unittest.TestCase):
@@ -44,9 +55,42 @@ class LargeRootfsLayoutTests(unittest.TestCase):
             self.assertIn('large-rootfs)', text)
             self.assertIn('ROOTFS_DEVICE="/dev/mapper/ufi210-root"', text)
             self.assertIn('ROOTFS_LABEL="ufi210-root"', text)
-            self.assertIn('LARGE_ROOTFS_SIZE=3485240832', text)
             self.assertIn('dm-linear-system-cache-userdata', text)
             self.assertIn('ROOTFS_AUTO_GROW=disabled', text)
+
+        # 构建脚本按 target 分区几何推导总尺寸，不得回退成固定字面量
+        self.assertIn(
+            "LARGE_ROOTFS_SECTORS=$((SYSTEM_PARTITION_SECTORS + "
+            "CACHE_PARTITION_SECTORS + USERDATA_PARTITION_SECTORS))",
+            build,
+        )
+        self.assertIn("LARGE_ROOTFS_SIZE=$((LARGE_ROOTFS_SECTORS * 512))", build)
+        self.assertIn(
+            "LARGE_ROOTFS_FILESYSTEM_SIZE=$((LARGE_ROOTFS_SIZE - 3584))", build
+        )
+        self.assertNotRegex(build, r"^LARGE_ROOTFS_SIZE=\d+$")
+
+        # 校验脚本里的固定几何必须自洽
+        system = bash_int(VERIFY, "SYSTEM_PARTITION_SECTORS")
+        cache = bash_int(VERIFY, "CACHE_PARTITION_SECTORS")
+        userdata = bash_int(VERIFY, "USERDATA_PARTITION_SECTORS")
+        sectors = bash_int(VERIFY, "LARGE_ROOTFS_SECTORS")
+        size = bash_int(VERIFY, "LARGE_ROOTFS_SIZE")
+        filesystem_size = bash_int(VERIFY, "LARGE_ROOTFS_FILESYSTEM_SIZE")
+        self.assertEqual(sectors, system + cache + userdata)
+        self.assertEqual(size, sectors * 512)
+        self.assertEqual(filesystem_size, size - 3584)
+        # 两边的默认几何必须一致，否则构建与校验会各算一套尺寸
+        for name, expected in (
+            ("SYSTEM_PARTITION_SECTORS", system),
+            ("CACHE_PARTITION_SECTORS", cache),
+            ("USERDATA_PARTITION_SECTORS", userdata),
+        ):
+            default = re.search(
+                rf'^{name}="\${{{name}:-(\d+)}}"$', build, re.MULTILINE
+            )
+            self.assertIsNotNone(default, f"build 缺少 {name} 默认值")
+            self.assertEqual(int(default.group(1)), expected)
         initramfs_build = (Path(__file__).with_name("build_debian_initramfs.sh"))
         initramfs_text = initramfs_build.read_text(encoding="utf-8")
         self.assertIn('realpath -ms', initramfs_text)

@@ -85,8 +85,6 @@ class PersistentStorageLayoutTests(unittest.TestCase):
             encoding="utf-8"
         )
         expected = (
-            'LARGE_ROOTFS_SIZE=3485240832',
-            'LARGE_ROOTFS_FILESYSTEM_SIZE=3485237248',
             'ROOTFS_UUID="89090000-0000-4000-8000-000000000031"',
             'ROOTFS_HASH_SEED="89090000-0000-4000-8000-000000000032"',
             'ROOTFS_LABEL="ufi210-root"',
@@ -103,6 +101,18 @@ class PersistentStorageLayoutTests(unittest.TestCase):
         )
         for value in expected:
             self.assertIn(value, build)
+
+        # 总尺寸由 target 分区几何推导，不能再是固定字面量
+        self.assertIn(
+            "LARGE_ROOTFS_SECTORS=$((SYSTEM_PARTITION_SECTORS + "
+            "CACHE_PARTITION_SECTORS + USERDATA_PARTITION_SECTORS))",
+            build,
+        )
+        self.assertIn("LARGE_ROOTFS_SIZE=$((LARGE_ROOTFS_SECTORS * 512))", build)
+        self.assertIn(
+            "LARGE_ROOTFS_FILESYSTEM_SIZE=$((LARGE_ROOTFS_SIZE - 3584))", build
+        )
+        self.assertNotRegex(build, r"(?m)^LARGE_ROOTFS_(?:SIZE|FILESYSTEM_SIZE)=\d+$")
 
     def test_installer_validates_private_gpt_before_writing(self) -> None:
         installer = (PROJECT_ROOT / "scripts/install_debian_large_rootfs.ps1").read_text(
