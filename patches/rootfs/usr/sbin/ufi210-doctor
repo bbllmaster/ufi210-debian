@@ -1,0 +1,214 @@
+#!/bin/sh
+# ufi210-doctor: UFI210 / MSM8909 只读健康检查。
+# 用法：ufi210-doctor            # 人类可读 PASS/WARN/FAIL
+#       ufi210-doctor --quiet    # 只打印非 PASS 行
+# 退出码：0 = 没有 FAIL；1 = 至少一项 FAIL；2 = 用法错误
+#
+# 本脚本绝不修改系统状态：不重启服务、不写 sysfs、不热重启 remoteproc。
+set -u
+
+QUIET=0
+case "${1:-}" in
+    "") ;;
+    --quiet|-q) QUIET=1 ;;
+    -h|--help)
+        sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+    *) echo "用法: $0 [--quiet]" >&2; exit 2 ;;
+esac
+
+FAIL_COUNT=0
+WARN_COUNT=0
+
+pass() {
+    [ "$QUIET" -eq 1 ] || printf 'PASS  %s\n' "$*"
+}
+
+warn() {
+    WARN_COUNT=$((WARN_COUNT + 1))
+    printf 'WARN  %s\n' "$*"
+}
+
+fail() {
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    printf 'FAIL  %s\n' "$*"
+}
+
+section() {
+    [ "$QUIET" -eq 1 ] || printf '\n--- %s ---\n' "$*"
+}
+
+# ---------- 机型 ----------
+device_model() {
+    if [ -r /proc/device-tree/model ]; then
+        tr -d '\000' < /proc/device-tree/model 2>/dev/null || true
+    fi
+}
+
+MODEL="$(device_model)"
+case "$MODEL" in
+    *JZ04*) TARGET_KIND=jz04 ;;
+    *UFI-1_WAM*) TARGET_KIND=ufi-1-wam ;;
+    *) TARGET_KIND=unknown ;;
+esac
+
+section "SYSTEM"
+[ "$QUIET" -eq 1 ] || printf 'model: %s\n' "${MODEL:-unknown}"
+[ "$QUIET" -eq 1 ] || printf 'target: %s\n' "$TARGET_KIND"
+[ "$QUIET" -eq 1 ] || printf 'kernel: %s\n' "$(uname -r 2>/dev/null || echo unknown)"
+
+# ---------- 1. ModemManager 二进制来源 ----------
+section "MODEM MANAGER BINARY"
+mm_exec_start="$(systemctl show ModemManager -p ExecStart --value 2>/dev/null || true)"
+if [ -z "$mm_exec_start" ]; then
+    fail "ModemManager: 无法读取 ExecStart（服务不存在或 systemd 不可用）"
+elif printf '%s' "$mm_exec_start" | grep -q '/opt/mm120/'; then
+    pass "ModemManager: ExecStart 指向 /opt/mm120（内置 MM 1.20）"
+elif printf '%s' "$mm_exec_start" | grep -q '/usr/sbin/ModemManager'; then
+    if [ "$TARGET_KIND" = jz04 ]; then
+        fail "ModemManager: 使用系统 /usr/sbin/ModemManager，jz04 期望 /opt/mm120"
+    else
+        warn "ModemManager: 使用系统 /usr/sbin/ModemManager（该机型可接受）"
+    fi
+else
+    fail "ModemManager: ExecStart 未知来源：$mm_exec_start"
+fi
+
+# ---------- 2. ModemManager CPU 时间异常增长 ----------
+section "MODEM MANAGER CPU"
+mm_pid="$(systemctl show ModemManager -p MainPID --value 2>/dev/null || true)"
+case "$mm_pid" in
+    ''|0) mm_pid="" ;;
+esac
+if [ -z "$mm_pid" ]; then
+    warn "ModemManager: 未运行（inactive），跳过 CPU 采样"
+else
+    cpu_ns_1="$(systemctl show ModemManager -p CPUUsageNSec --value 2>/dev/null || true)"
+    case "$cpu_ns_1" in
+        ''|*[!0-9]*)
+            # 老 systemd 没有 CPUUsageNSec，退化为 /proc/<pid>/stat
+            read_cpu_ticks() {
+                awk '{print $14 + $15}' "/proc/$1/stat" 2>/dev/null || echo 0
+            }
+            t1="$(read_cpu_ticks "$mm_pid")"
+            sleep 5
+            t2="$(read_cpu_ticks "$mm_pid")"
+            hz="$(getconf CLK_TCK 2>/dev/null || echo 100)"
+            delta_ns=$(( (t2 - t1) * 1000000000 / hz ))
+            ;;
+        *)
+            sleep 5
+            cpu_ns_2="$(systemctl show ModemManager -p CPUUsageNSec --value 2>/dev/null || true)"
+            case "$cpu_ns_2" in
+                ''|*[!0-9]*) delta_ns=0 ;;
+                *) delta_ns=$((cpu_ns_2 - cpu_ns_1)) ;;
+            esac
+            ;;
+    esac
+    # 5 秒内消耗 2.5 秒以上 CPU 视为 probe 死循环
+    if [ "$delta_ns" -gt 2500000000 ]; then
+        fail "ModemManager: 5 秒内 CPU 增长 $((delta_ns / 1000000)) ms，疑似 probe 死循环"
+    elif [ "$delta_ns" -gt 1000000000 ]; then
+        warn "ModemManager: 5 秒内 CPU 增长 $((delta_ns / 1000000)) ms，偏高"
+    else
+        pass "ModemManager: 5 秒内 CPU 增长 $((delta_ns / 1000000)) ms，正常"
+    fi
+fi
+
+# ---------- 3. mmcli 调制解调器状态 ----------
+section "MODEM STATE"
+if ! command -v mmcli >/dev/null 2>&1; then
+    fail "mmcli: 未安装，无法查询调制解调器"
+else
+    modem_list="$(timeout 10 mmcli -L 2>/dev/null || true)"
+    modem_ids="$(
+        printf '%s\n' "$modem_list" \
+            | sed -n 's#.*/org/freedesktop/ModemManager1/Modem/\([0-9][0-9]*\).*#\1#p'
+    )"
+    if [ -z "$modem_ids" ]; then
+        fail "mmcli: 未发现调制解调器（mmcli -L 为空）"
+    fi
+    for modem_id in $modem_ids; do
+        status="$(timeout 10 mmcli -m "$modem_id" --output-keyvalue 2>/dev/null || true)"
+        if [ -z "$status" ]; then
+            fail "modem $modem_id: 无法读取状态"
+            continue
+        fi
+        state="$(printf '%s\n' "$status" \
+            | sed -n 's/^modem\.generic\.state[[:space:]]*:[[:space:]]*//p' | head -1)"
+        signal="$(printf '%s\n' "$status" \
+            | sed -n 's/^modem\.generic\.signal-quality\.value\[0\][[:space:]]*:[[:space:]]*//p' | head -1)"
+        packet="$(printf '%s\n' "$status" \
+            | sed -n 's/^modem\.generic\.packet-service-state[[:space:]]*:[[:space:]]*//p' | head -1)"
+        summary="modem $modem_id: state=${state:-unknown} signal=${signal:-unknown} packet=${packet:-unknown}"
+        case "$state" in
+            connected|registered) pass "$summary" ;;
+            enabled) warn "$summary" ;;
+            *) fail "$summary" ;;
+        esac
+    done
+fi
+
+# ---------- 4. WWAN 数据面 ----------
+section "WWAN DATA PLANE"
+if [ -c /dev/wwan0qmi0 ]; then
+    pass "/dev/wwan0qmi0: 存在"
+else
+    fail "/dev/wwan0qmi0: 不存在（QMI 端口未建立）"
+fi
+
+wwan0_up=no
+if [ -r /sys/class/net/wwan0/flags ]; then
+    flags="$(cat /sys/class/net/wwan0/flags 2>/dev/null || echo 0)"
+    [ $((flags & 1)) -eq 1 ] && wwan0_up=yes
+fi
+if [ "$wwan0_up" = yes ]; then
+    pass "wwan0: 管理状态 UP"
+else
+    warn "wwan0: 管理状态 DOWN"
+fi
+
+if ip -4 addr show dev wwan0 2>/dev/null | grep -q 'inet '; then
+    pass "wwan0: 已分配 IPv4"
+else
+    warn "wwan0: 无 IPv4 地址"
+fi
+
+if ip -4 route show default dev wwan0 2>/dev/null | grep -q '^default'; then
+    pass "wwan0: 存在 IPv4 默认路由"
+else
+    warn "wwan0: 无 IPv4 默认路由"
+fi
+
+# ---------- 5. 已知故障指纹 ----------
+section "KERNEL FINGERPRINTS"
+if command -v dmesg >/dev/null 2>&1; then
+    kernel_log="$(dmesg 2>/dev/null || true)"
+    if printf '%s\n' "$kernel_log" | grep -q 'Failed to prepare RX DMA buffer'; then
+        fail "dmesg: 出现 bam-dmux 'Failed to prepare RX DMA buffer'"
+    else
+        pass "dmesg: 无 bam-dmux RX DMA 失败"
+    fi
+    if printf '%s\n' "$kernel_log" | grep -qi 'Modem Initiated Reset'; then
+        fail "dmesg: 出现 'Modem Initiated Reset'"
+    else
+        pass "dmesg: 无 Modem Initiated Reset"
+    fi
+else
+    warn "dmesg: 不可用，跳过故障指纹检查"
+fi
+
+# ---------- 6. 操作禁区提示 ----------
+section "SAFETY"
+[ "$QUIET" -eq 1 ] || cat <<'EOF'
+禁止：热重启 remoteproc（echo stop > /sys/class/remoteproc/*/state）
+      —— 会把 modem 固件留在半初始化状态，只能整机重启恢复。
+EOF
+
+echo
+printf 'SUMMARY  fail=%d warn=%d\n' "$FAIL_COUNT" "$WARN_COUNT"
+if [ "$FAIL_COUNT" -gt 0 ]; then
+    exit 1
+fi
+exit 0

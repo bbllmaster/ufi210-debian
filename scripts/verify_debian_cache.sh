@@ -35,6 +35,7 @@ MODEM_REGISTER_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem-regist
 MODEM_TIME_SYNC_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem-time-sync"
 WWAN_IP_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-wwan-ip"
 WWAN_DIAGNOSE_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-wwan-diagnose"
+MODEM_DOCTOR_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-doctor"
 NMTUI_WRAPPER="$PROJECT_ROOT/patches/rootfs/usr/local/bin/nmtui"
 REBOOT_COMPAT_SOURCE="$PROJECT_ROOT/src/reboot-compat.c"
 WIFI_AP_PROFILE="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/system-connections/ufi210-wifi-ap.nmconnection"
@@ -367,6 +368,7 @@ check_sha256 modem_register_script_sha256 "$MODEM_REGISTER_SCRIPT"
 check_sha256 modem_time_sync_script_sha256 "$MODEM_TIME_SYNC_SCRIPT"
 check_sha256 wwan_ip_script_sha256 "$WWAN_IP_SCRIPT"
 check_sha256 wwan_diagnose_script_sha256 "$WWAN_DIAGNOSE_SCRIPT"
+check_sha256 modem_doctor_script_sha256 "$MODEM_DOCTOR_SCRIPT"
 check_sha256 nmtui_wrapper_sha256 "$NMTUI_WRAPPER"
 check_sha256 reboot_compat_source_sha256 "$REBOOT_COMPAT_SOURCE"
 check_sha256 wifi_ap_profile_sha256 "$WIFI_AP_PROFILE"
@@ -862,6 +864,7 @@ for required_path in \
     ./usr/sbin/ufi210-modem-register \
     ./usr/sbin/ufi210-modem-time-sync \
     ./usr/sbin/ufi210-wwan-diagnose \
+    ./usr/sbin/ufi210-doctor \
     ./usr/sbin/ufi210-firewall \
     ./usr/sbin/ufi210-mpss-start \
     ./usr/sbin/ufi210-usb-gadget \

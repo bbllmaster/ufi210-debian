@@ -115,6 +115,7 @@ MODEM_REGISTER_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem-regist
 MODEM_TIME_SYNC_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem-time-sync"
 WWAN_IP_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-wwan-ip"
 WWAN_DIAGNOSE_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-wwan-diagnose"
+MODEM_DOCTOR_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-doctor"
 MODEM_SERVICE_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem"
 NMTUI_WRAPPER="$PROJECT_ROOT/patches/rootfs/usr/local/bin/nmtui"
 REBOOT_COMPAT_SOURCE="$PROJECT_ROOT/src/reboot-compat.c"
@@ -208,7 +209,7 @@ for required in "$KERNEL" "$DTB" "$MODULES" "$INITRAMFS_BUILD_SCRIPT" "$INODE_TI
     "$QCDT_BUILD_SCRIPT" \
     "$USB_GADGET_SCRIPT" "$USB_WATCHDOG_SCRIPT" "$USB_ADB_EXPERIMENT_SCRIPT" \
     "$WCNSS_START_SCRIPT" "$MPSS_START_SCRIPT" \
-    "$MODEM_PREPARE_SCRIPT" "$MODEM_REGISTER_SCRIPT" "$MODEM_TIME_SYNC_SCRIPT" "$WWAN_IP_SCRIPT" "$WWAN_DIAGNOSE_SCRIPT" "$MODEM_SERVICE_SCRIPT" \
+    "$MODEM_PREPARE_SCRIPT" "$MODEM_REGISTER_SCRIPT" "$MODEM_TIME_SYNC_SCRIPT" "$WWAN_IP_SCRIPT" "$WWAN_DIAGNOSE_SCRIPT" "$MODEM_DOCTOR_SCRIPT" "$MODEM_SERVICE_SCRIPT" \
     "$NMTUI_WRAPPER" "$REBOOT_COMPAT_SOURCE" "$WIFI_AP_PROFILE" "$USB_MANAGEMENT_CONF" "$WIFI_MAC_CONF" \
     "$WCNSS_NV" "$REFERENCE_BOOT"; do
     [[ -s "$required" ]] || die "缺少输入文件：$required"
@@ -263,6 +264,7 @@ modem_register_script_sha256="$(sha256sum "$MODEM_REGISTER_SCRIPT" | awk '{print
 modem_time_sync_script_sha256="$(sha256sum "$MODEM_TIME_SYNC_SCRIPT" | awk '{print $1}')"
 wwan_ip_script_sha256="$(sha256sum "$WWAN_IP_SCRIPT" | awk '{print $1}')"
 wwan_diagnose_script_sha256="$(sha256sum "$WWAN_DIAGNOSE_SCRIPT" | awk '{print $1}')"
+modem_doctor_script_sha256="$(sha256sum "$MODEM_DOCTOR_SCRIPT" | awk '{print $1}')"
 nmtui_wrapper_sha256="$(sha256sum "$NMTUI_WRAPPER" | awk '{print $1}')"
 reboot_compat_source_sha256="$(sha256sum "$REBOOT_COMPAT_SOURCE" | awk '{print $1}')"
 wifi_ap_profile_sha256="$(sha256sum "$WIFI_AP_PROFILE" | awk '{print $1}')"
@@ -317,6 +319,7 @@ if [[ "$FORCE" != "1" && "$rootfs_artifacts_present" == 1 \
     && grep -qx "modem_time_sync_script_sha256=$modem_time_sync_script_sha256" "$MANIFEST" \
     && grep -qx "wwan_ip_script_sha256=$wwan_ip_script_sha256" "$MANIFEST" \
     && grep -qx "wwan_diagnose_script_sha256=$wwan_diagnose_script_sha256" "$MANIFEST" \
+    && grep -qx "modem_doctor_script_sha256=$modem_doctor_script_sha256" "$MANIFEST" \
     && grep -qx "nmtui_wrapper_sha256=$nmtui_wrapper_sha256" "$MANIFEST" \
     && grep -qx "reboot_compat_source_sha256=$reboot_compat_source_sha256" "$MANIFEST" \
     && grep -qx "wifi_ap_profile_sha256=$wifi_ap_profile_sha256" "$MANIFEST" \
@@ -605,6 +608,7 @@ install -m 0755 "$MODEM_REGISTER_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem-register
 install -m 0755 "$MODEM_TIME_SYNC_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem-time-sync"
 install -m 0755 "$WWAN_IP_SCRIPT" "$ROOTFS/etc/NetworkManager/dispatcher.d/90-ufi210-wwan-ip"
 install -m 0755 "$WWAN_DIAGNOSE_SCRIPT" "$ROOTFS/usr/sbin/ufi210-wwan-diagnose"
+install -m 0755 "$MODEM_DOCTOR_SCRIPT" "$ROOTFS/usr/sbin/ufi210-doctor"
 install -m 0755 "$MODEM_SERVICE_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem"
 install -m 0755 "$NMTUI_WRAPPER" "$ROOTFS/usr/local/bin/nmtui"
 arm-linux-gnueabihf-gcc \
@@ -1222,6 +1226,7 @@ tarball_sha256="$(sha256sum "$ROOTFS_TARBALL" | awk '{print $1}')"
     printf 'modem_time_sync_script_sha256=%s\n' "$modem_time_sync_script_sha256"
     printf 'wwan_ip_script_sha256=%s\n' "$wwan_ip_script_sha256"
     printf 'wwan_diagnose_script_sha256=%s\n' "$wwan_diagnose_script_sha256"
+    printf 'modem_doctor_script_sha256=%s\n' "$modem_doctor_script_sha256"
     printf 'nmtui_wrapper_sha256=%s\n' "$nmtui_wrapper_sha256"
     printf 'reboot_compat_source_sha256=%s\n' "$reboot_compat_source_sha256"
     printf 'reboot_compat_binary_sha256=%s\n' "$reboot_compat_binary_sha256"
