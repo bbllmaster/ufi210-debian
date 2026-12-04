@@ -5,8 +5,8 @@
 #include "qcom-msm8909-pm8909.dtsi"
 
 / {
-	model = "UFI main v1.13";
-	compatible = "ufi,main-v1.13", "qcom,msm8909";
+	model = "UFI-1_WAM_V1.13";
+	compatible = "ufi,ufi-1-wam-v1.13", "qcom,msm8909";
 	chassis-type = "embedded";
 
 	aliases {

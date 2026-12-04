@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [zu02-dw01, jz04_v21, ufi_main_v1.13]
+        target: [zu02-dw01, jz04_v21, ufi-1-wam-v1.13]
     env:
       TARGET: ${{ matrix.target }}
       BUILD_TMPFS_SIZE: 6g
