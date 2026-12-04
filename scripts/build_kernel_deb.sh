@@ -32,8 +32,8 @@ done
 [[ -n "$VERSION" ]] || { echo "缺少 --version" >&2; exit 1; }
 
 case "$VARIANT" in
-    server) PKG=ufi210-kernel-image-server ;;
-    normal) PKG=ufi210-kernel-image ;;
+    server) PKG=ufi210-kernel-image-server; OTHER_PKG=ufi210-kernel-image ;;
+    normal) PKG=ufi210-kernel-image; OTHER_PKG=ufi210-kernel-image-server ;;
     *) echo "variant 只能是 server 或 normal" >&2; exit 2 ;;
 esac
 
@@ -66,9 +66,12 @@ Maintainer: $MAINTAINER
 Section: kernel
 Priority: optional
 Installed-Size: $(du -sk "$STAGE/usr" | awk '{print $1}')
+Conflicts: $OTHER_PKG
+Replaces: $OTHER_PKG
 Description: ufi210 kernel boot image ($VARIANT, $TARGET)
  预组装的 Android boot 镜像（kernel + DTB + QCDT + initramfs）。
  安装后由 postinst 写入 boot 分区，旧镜像备份到 /boot/ufi210/。
+ 与 $OTHER_PKG 互斥，安装时自动替换。
 EOF
 
 cat > "$STAGE/DEBIAN/postinst" <<'EOF'
