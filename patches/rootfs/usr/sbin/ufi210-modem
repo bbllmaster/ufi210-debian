@@ -1,0 +1,61 @@
+#!/bin/sh
+# 一键关闭 / 开启 UFI210 的 modem 相关 systemd 服务。
+# 用法：ufi210-modem off|on|status
+set -eu
+
+SERVICES="ufi210-mpss.service ufi210-modem-prepare.service ufi210-modem-reprepare.service ufi210-modem-register.service ufi210-modem-time-sync.service ModemManager.service"
+MASK_DIR=/run/systemd/system
+
+usage() {
+    echo "用法: $0 off|on|status" >&2
+    exit 2
+}
+
+[ "$(id -u)" = 0 ] || { echo "需要 root 运行" >&2; exit 1; }
+
+case "${1:-}" in
+    off)
+        # 先断开已有的 4G 连接，避免 NetworkManager 挂在 wwan 上
+        nmcli -t -f NAME,TYPE connection show 2>/dev/null \
+            | awk -F: '$2 == "gsm" {print $1}' \
+            | while IFS= read -r conn; do
+                [ -n "$conn" ] && nmcli connection down "$conn" >/dev/null 2>&1 || true
+            done
+        mkdir -p "$MASK_DIR"
+        for svc in $SERVICES; do
+            systemctl disable --now "$svc" >/dev/null 2>&1 || true
+            systemctl reset-failed "$svc" >/dev/null 2>&1 || true
+            # 这些 unit 在 /etc/systemd/system 下，systemctl mask 会失败；
+            # 用 /run 下的 /dev/null 链接达到同样的 mask 效果。
+            ln -sf /dev/null "$MASK_DIR/$svc"
+        done
+        systemctl daemon-reload
+        echo "已停止并屏蔽: $SERVICES"
+        ;;
+    on)
+        for svc in $SERVICES; do
+            rm -f "$MASK_DIR/$svc"
+        done
+        systemctl daemon-reload
+        for svc in $SERVICES; do
+            systemctl enable "$svc" >/dev/null 2>&1 || true
+        done
+        # 按依赖顺序启动，mpss 必须先 running
+        systemctl start ufi210-mpss.service || true
+        systemctl start ufi210-modem-prepare.service || true
+        systemctl start ModemManager.service || true
+        systemctl start ufi210-modem-register.service || true
+        systemctl start ufi210-modem-time-sync.service || true
+        echo "已解除屏蔽并启动: $SERVICES"
+        ;;
+    status)
+        for svc in $SERVICES; do
+            en=$(systemctl is-enabled "$svc" 2>/dev/null | head -1 || true)
+            ac=$(systemctl is-active "$svc" 2>/dev/null | head -1 || true)
+            printf '%-36s enabled=%-8s active=%s\n' "$svc" "${en:-unknown}" "${ac:-unknown}"
+        done
+        ;;
+    *)
+        usage
+        ;;
+esac

@@ -115,6 +115,7 @@ MODEM_REGISTER_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem-regist
 MODEM_TIME_SYNC_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem-time-sync"
 WWAN_IP_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-wwan-ip"
 WWAN_DIAGNOSE_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-wwan-diagnose"
+MODEM_SERVICE_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-modem"
 NMTUI_WRAPPER="$PROJECT_ROOT/patches/rootfs/usr/local/bin/nmtui"
 REBOOT_COMPAT_SOURCE="$PROJECT_ROOT/src/reboot-compat.c"
 WIFI_AP_PROFILE="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/system-connections/ufi210-wifi-ap.nmconnection"
@@ -207,7 +208,7 @@ for required in "$KERNEL" "$DTB" "$MODULES" "$INITRAMFS_BUILD_SCRIPT" "$INODE_TI
     "$QCDT_BUILD_SCRIPT" \
     "$USB_GADGET_SCRIPT" "$USB_WATCHDOG_SCRIPT" "$USB_ADB_EXPERIMENT_SCRIPT" \
     "$WCNSS_START_SCRIPT" "$MPSS_START_SCRIPT" \
-    "$MODEM_PREPARE_SCRIPT" "$MODEM_REGISTER_SCRIPT" "$MODEM_TIME_SYNC_SCRIPT" "$WWAN_IP_SCRIPT" "$WWAN_DIAGNOSE_SCRIPT" \
+    "$MODEM_PREPARE_SCRIPT" "$MODEM_REGISTER_SCRIPT" "$MODEM_TIME_SYNC_SCRIPT" "$WWAN_IP_SCRIPT" "$WWAN_DIAGNOSE_SCRIPT" "$MODEM_SERVICE_SCRIPT" \
     "$NMTUI_WRAPPER" "$REBOOT_COMPAT_SOURCE" "$WIFI_AP_PROFILE" "$USB_MANAGEMENT_CONF" "$WIFI_MAC_CONF" \
     "$WCNSS_NV" "$REFERENCE_BOOT"; do
     [[ -s "$required" ]] || die "缺少输入文件：$required"
@@ -604,6 +605,7 @@ install -m 0755 "$MODEM_REGISTER_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem-register
 install -m 0755 "$MODEM_TIME_SYNC_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem-time-sync"
 install -m 0755 "$WWAN_IP_SCRIPT" "$ROOTFS/etc/NetworkManager/dispatcher.d/90-ufi210-wwan-ip"
 install -m 0755 "$WWAN_DIAGNOSE_SCRIPT" "$ROOTFS/usr/sbin/ufi210-wwan-diagnose"
+install -m 0755 "$MODEM_SERVICE_SCRIPT" "$ROOTFS/usr/sbin/ufi210-modem"
 install -m 0755 "$NMTUI_WRAPPER" "$ROOTFS/usr/local/bin/nmtui"
 arm-linux-gnueabihf-gcc \
     -Os -static -fno-ident -fno-asynchronous-unwind-tables \
