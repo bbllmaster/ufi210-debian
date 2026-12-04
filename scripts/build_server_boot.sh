@@ -21,8 +21,10 @@ MANIFEST="$KERNEL_DIR/BUILD-MANIFEST.txt"
 
 qcdt="$(mktemp)"
 trap 'rm -f "$qcdt"' EXIT
+qcdt_extra=()
+[[ "${QCDT_ALL_PLATFORMS:-0}" == "1" ]] && qcdt_extra+=(--all-platforms)
 python3 "$PROJECT_ROOT/scripts/build_stock_qcdt.py" \
-    --stock-boot "$REFERENCE_BOOT" --dtb "$DTB" --out "$qcdt" >/dev/null
+    --stock-boot "$REFERENCE_BOOT" --dtb "$DTB" --out "$qcdt" "${qcdt_extra[@]}" >/dev/null
 
 python3 "$PROJECT_ROOT/scripts/repack_android_boot.py" \
     --original "$REFERENCE_BOOT" \
