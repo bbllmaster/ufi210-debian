@@ -126,6 +126,10 @@ USB_HOST_SCRIPT="$PROJECT_ROOT/patches/rootfs/usr/sbin/ufi210-usb-host"
 USB_NET_MODULES="$PROJECT_ROOT/patches/rootfs/etc/modules-load.d/ufi210-usb-net.conf"
 USB_HOST_AUTO_UNIT="$PROJECT_ROOT/patches/rootfs/etc/systemd/system/ufi210-usb-host-auto.service"
 SSHD_UFI_CONFIG="$PROJECT_ROOT/patches/rootfs/etc/ssh/sshd_config.d/99-ufi210.conf"
+WIFI_AP_CONF="$PROJECT_ROOT/patches/rootfs/etc/hostapd/ufi210-ap.conf"
+WIFI_AP_DNSMASQ="$PROJECT_ROOT/patches/rootfs/etc/dnsmasq.d/ufi210-ap.conf"
+WIFI_AP_NM_CONF="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/conf.d/99-unmanaged-wlan0.conf"
+WIFI_AP_UNIT="$PROJECT_ROOT/patches/rootfs/etc/systemd/system/ufi210-wifi-ap.service"
 NMTUI_WRAPPER="$PROJECT_ROOT/patches/rootfs/usr/local/bin/nmtui"
 REBOOT_COMPAT_SOURCE="$PROJECT_ROOT/src/reboot-compat.c"
 WIFI_AP_PROFILE="$PROJECT_ROOT/patches/rootfs/etc/NetworkManager/system-connections/ufi210-wifi-ap.nmconnection"
@@ -218,7 +222,7 @@ for required in "$KERNEL" "$DTB" "$MODULES" "$INITRAMFS_BUILD_SCRIPT" "$INODE_TI
     "$QCDT_BUILD_SCRIPT" \
     "$USB_GADGET_SCRIPT" "$USB_WATCHDOG_SCRIPT" "$USB_ADB_EXPERIMENT_SCRIPT" \
     "$WCNSS_START_SCRIPT" "$MPSS_START_SCRIPT" \
-    "$MODEM_PREPARE_SCRIPT" "$MODEM_REGISTER_SCRIPT" "$MODEM_TIME_SYNC_SCRIPT" "$WWAN_IP_SCRIPT" "$WWAN_DIAGNOSE_SCRIPT" "$MODEM_DOCTOR_SCRIPT" "$MODEM_SERVICE_SCRIPT" "$USB_HOST_SCRIPT" "$USB_NET_MODULES" "$USB_HOST_AUTO_UNIT" "$SSHD_UFI_CONFIG" \
+    "$MODEM_PREPARE_SCRIPT" "$MODEM_REGISTER_SCRIPT" "$MODEM_TIME_SYNC_SCRIPT" "$WWAN_IP_SCRIPT" "$WWAN_DIAGNOSE_SCRIPT" "$MODEM_DOCTOR_SCRIPT" "$MODEM_SERVICE_SCRIPT" "$USB_HOST_SCRIPT" "$USB_NET_MODULES" "$USB_HOST_AUTO_UNIT" "$SSHD_UFI_CONFIG" "$WIFI_AP_CONF" "$WIFI_AP_DNSMASQ" "$WIFI_AP_NM_CONF" "$WIFI_AP_UNIT" \
     "$NMTUI_WRAPPER" "$REBOOT_COMPAT_SOURCE" "$WIFI_AP_PROFILE" "$USB_MANAGEMENT_CONF" "$WIFI_MAC_CONF" \
     "$WCNSS_NV" "$REFERENCE_BOOT"; do
     [[ -s "$required" ]] || die "缺少输入文件：$required"
@@ -522,7 +526,7 @@ log "安装 NetworkManager、Wi-Fi/AP、MPSS/QRTR 和 Debian adbd armhf"
 chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
     "export DEBIAN_FRONTEND=noninteractive; apt-get update; \
     apt-get install -y --no-install-recommends \
-        hostapd iw libpam-systemd libqmi-utils locales modemmanager network-manager nftables openssh-server qrtr-tools usbutils \
+        hostapd iw libpam-systemd libqmi-utils locales dnsmasq modemmanager network-manager nftables openssh-server qrtr-tools usbutils \
         rfkill rmtfs systemd-timesyncd usr-is-merged wireless-regdb wpasupplicant ${NETWORK_MANAGER_L10N}; \
     apt-get install -y --no-install-recommends -t ${ADBD_RELEASE} adbd"
 
@@ -647,6 +651,10 @@ install -m 0755 "$USB_HOST_SCRIPT" "$ROOTFS/usr/sbin/ufi210-usb-host"
 install -D -m 0644 "$USB_NET_MODULES" "$ROOTFS/etc/modules-load.d/ufi210-usb-net.conf"
 install -D -m 0644 "$USB_HOST_AUTO_UNIT" "$ROOTFS/etc/systemd/system/ufi210-usb-host-auto.service"
 install -D -m 0644 "$SSHD_UFI_CONFIG" "$ROOTFS/etc/ssh/sshd_config.d/99-ufi210.conf"
+install -D -m 0644 "$WIFI_AP_CONF" "$ROOTFS/etc/hostapd/ufi210-ap.conf"
+install -D -m 0644 "$WIFI_AP_DNSMASQ" "$ROOTFS/etc/dnsmasq.d/ufi210-ap.conf"
+install -D -m 0644 "$WIFI_AP_NM_CONF" "$ROOTFS/etc/NetworkManager/conf.d/99-unmanaged-wlan0.conf"
+install -D -m 0644 "$WIFI_AP_UNIT" "$ROOTFS/etc/systemd/system/ufi210-wifi-ap.service"
 install -m 0755 "$NMTUI_WRAPPER" "$ROOTFS/usr/local/bin/nmtui"
 arm-linux-gnueabihf-gcc \
     -Os -static -fno-ident -fno-asynchronous-unwind-tables \
@@ -1051,6 +1059,12 @@ python3 "$QCDT_BUILD_SCRIPT" \
     --out "$QCDT" "${qcdt_extra[@]}"
 qcdt_sha256="$(sha256sum "$QCDT" | awk '{print $1}')"
 
+if [[ "${USB_HOST_AUTO:-0}" == "1" ]]; then
+    chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc 'systemctl enable ufi210-usb-host-auto.service'
+fi
+if [[ "${WIFI_AP:-0}" == "1" ]]; then
+    chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc 'systemctl enable ufi210-wifi-ap.service dnsmasq.service'
+fi
 chroot "$ROOTFS" /usr/bin/qemu-arm-static /bin/bash -lc \
     'systemctl enable ufi210-firewall ufi210-usb-gadget ufi210-usb-watchdog.timer ufi210-wcnss adbd ufi210-usb-network ssh dnsmasq NetworkManager qrtr-ns rmtfs ufi210-mpss ufi210-modem-prepare ModemManager ufi210-modem-register ufi210-modem-time-sync systemd-timesyncd fstrim.timer serial-getty@ttyGS0.service >/dev/null'
 

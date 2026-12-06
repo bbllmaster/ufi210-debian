@@ -1,0 +1,22 @@
+[Unit]
+Description=UFI210 WiFi AP (hostapd)
+After=NetworkManager.service ufi210-wcnss.service
+Wants=ufi210-wcnss.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=10
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -e /sys/class/net/wlan0 ] && break; sleep 1; done'
+ExecStartPre=-/usr/sbin/rfkill unblock wifi
+ExecStartPre=-/sbin/ip link set wlan0 down
+ExecStartPre=-/usr/sbin/iw dev wlan0 set type __ap
+ExecStartPre=/bin/sh -c 'id=$(cat /etc/machine-id); ip link set wlan0 address 02:$(echo $id | cut -c1-2):$(echo $id | cut -c3-4):$(echo $id | cut -c5-6)'
+ExecStartPre=/sbin/ip addr flush dev wlan0
+ExecStartPre=/sbin/ip addr add 192.168.69.1/24 dev wlan0
+ExecStartPre=/sbin/ip link set wlan0 up
+ExecStart=/usr/sbin/hostapd /etc/hostapd/ufi210-ap.conf
+
+[Install]
+WantedBy=multi-user.target
