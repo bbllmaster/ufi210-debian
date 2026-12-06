@@ -1276,10 +1276,13 @@ grep -q '^table inet ufi210_firewall {$' <<<"$firewall_rules" \
 grep -q 'iifname "lo" accept' <<<"$firewall_rules" \
     || die "管理面防火墙未保留 loopback"
 management_drop_line="$(grep -n 'iifname "wwan0" tcp dport { 22, 5555 } counter drop' <<<"$firewall_rules" | cut -d: -f1)"
+adb_usb_only_line="$(grep -n 'iifname != "usb0" tcp dport 5555 counter drop' <<<"$firewall_rules" | cut -d: -f1)"
 wwan_established_line="$(grep -n 'iifname "wwan0" ct state established,related accept' <<<"$firewall_rules" | cut -d: -f1)"
-[[ "$management_drop_line" =~ ^[0-9]+$ && "$wwan_established_line" =~ ^[0-9]+$ \
-    && "$management_drop_line" -lt "$wwan_established_line" ]] \
-    || die "SSH/TCP ADB 的 wwan0 丢弃规则缺失或顺序错误"
+[[ "$management_drop_line" =~ ^[0-9]+$ && "$adb_usb_only_line" =~ ^[0-9]+$ \
+    && "$wwan_established_line" =~ ^[0-9]+$ \
+    && "$management_drop_line" -lt "$wwan_established_line" \
+    && "$adb_usb_only_line" -lt "$wwan_established_line" ]] \
+    || die "SSH/ADB 防火墙规则缺失或顺序错误"
 grep -q 'iifname "wwan0" ct state established,related accept' <<<"$firewall_rules" \
     || die "WWAN 入站防火墙未允许已建立连接回包"
 grep -q 'iifname "wwan0" counter drop' <<<"$firewall_rules" \

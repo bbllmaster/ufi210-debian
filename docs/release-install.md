@@ -122,7 +122,7 @@ USB ACM 也提供 systemd serial getty。系统含完整 `nmcli` 和简体中文
 仍为 `C.UTF-8`，便于脚本读取稳定输出。
 
 ADB 监听固定端口 5555，不提供 Android 式客户端授权。nftables 把
-SSH 22 和 ADB 5555 开放于 USB 管理接口 `usb0`、无线局域网 `wlan0` 及 USB 网卡，严格禁止从蜂窝 `wwan0` 接口访问。不要停用
+SSH 22 开放于 `usb0`、`wlan0` 及 USB 网卡；ADB 5555 无认证，仅限 `usb0`；严格禁止从蜂窝 `wwan0` 接口访问。不要停用
 `ufi210-firewall.service`。
 
 RNDIS 设备端和主机端 MAC 在每次启动时由设备自身序列种子单向派生，属于本地管理单播地址；
