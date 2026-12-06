@@ -1,0 +1,55 @@
+#!/bin/sh
+# UFI210 USB 角色切换：host / gadget
+# 用法：ufi210-usb-host on [--keep] | off | cancel | status
+set -eu
+
+ROLE=/sys/devices/platform/soc@0/78d9000.usb/ci_hdrc.0/role
+FALLBACK_UNIT=ufi210-usb-host-fallback.service
+FALLBACK_SECONDS="${FALLBACK_SECONDS:-30}"
+
+usage() {
+    echo "用法: $0 on [--keep] | off | cancel | status" >&2
+    exit 2
+}
+
+[ "$(id -u)" = 0 ] || { echo "需要 root 运行" >&2; exit 1; }
+[ -w "$ROLE" ] || { echo "找不到可写的 USB role 节点: $ROLE" >&2; exit 1; }
+
+case "${1:-}" in
+    on)
+        keep=0
+        [ "${2:-}" = "--keep" ] && keep=1
+        echo host > "$ROLE"
+        modprobe r8152 2>/dev/null || true
+        if [ "$keep" = 0 ]; then
+            systemctl stop "$FALLBACK_UNIT" >/dev/null 2>&1 || true
+            systemd-run --unit="$FALLBACK_UNIT" --on-active="${FALLBACK_SECONDS}s" \
+                /usr/sbin/ufi210-usb-host off >/dev/null 2>&1 || true
+            echo "已切到 host；${FALLBACK_SECONDS}s 后自动回退 gadget（用 on --keep 可保持）"
+        else
+            systemctl stop "$FALLBACK_UNIT" >/dev/null 2>&1 || true
+            echo "已切到 host（保持，不自动回退）"
+        fi
+        ;;
+    off)
+        echo gadget > "$ROLE" 2>/dev/null || true
+        systemctl stop "$FALLBACK_UNIT" >/dev/null 2>&1 || true
+        echo "已回退 gadget"
+        ;;
+    cancel)
+        systemctl stop "$FALLBACK_UNIT" >/dev/null 2>&1 || true
+        echo "已取消自动回退（USB 角色保持不变）"
+        ;;
+    status)
+        echo "role: $(cat "$ROLE" 2>/dev/null || echo unknown)"
+        if command -v lsusb >/dev/null 2>&1; then
+            lsusb
+        else
+            echo "lsusb 未安装；可用 /sys/bus/usb/devices"
+        fi
+        ip -br link
+        ;;
+    *)
+        usage
+        ;;
+esac
