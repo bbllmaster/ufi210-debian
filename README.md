@@ -46,7 +46,7 @@ RAM、电源、USB、WCNSS 和 MPSS，再为对应硬件建立独立 target。
 - NetworkManager、完整 `nmcli`、简体中文 `nmtui`。
 - WCNSS/WCN36XX、Wi-Fi 扫描、WPA2 AP、DHCP。
 - MPSS、QRTR、RMTFS、BAM-DMUX、ModemManager、SIM 和 LTE。
-- NetworkManager nftables NAT；SSH 22 和 ADB 5555 只允许从 `usb0` 进入。
+- NetworkManager nftables NAT；SSH 22 和 ADB 5555 允许从 `usb0`、`wlan0` 及 USB 网卡（如 RTL8152）进入，`wwan0` 严格丢弃。
 - CPU thermal `step_wise` 与 cpufreq cooling，板级被动降频阈值为 75°C。
 - 根分区使用 `noatime`，启用每周 `fstrim.timer`，不默认使用 eMMC swap。
 

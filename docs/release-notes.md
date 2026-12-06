@@ -52,7 +52,7 @@
 - NetworkManager、完整 `nmcli`、简体中文 `nmtui`。
 - WCNSS/WCN36XX、Wi-Fi 扫描、WPA2 AP 与 DHCP。
 - MPSS、QRTR、RMTFS、BAM-DMUX 和 ModemManager。
-- 局域网与管理防火墙：SSH 22 与 TCP ADB 5555 开放于 `usb0` 与 `wlan0`，严格丢弃 `wwan0` 蜂窝入站；
+- 局域网与管理防火墙：SSH 22 与 TCP ADB 5555 开放于 `usb0`、`wlan0` 及 USB 网卡，严格丢弃 `wwan0` 蜂窝入站；
   NetworkManager nftables NAT。
 - 75°C 被动降频阈值和 cpufreq cooling。
 - 前一版 system/data/boot 候选已完成两次独立构建、端到端持久安装和 boot 回读；本版大根卷

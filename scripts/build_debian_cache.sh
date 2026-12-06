@@ -904,7 +904,7 @@ table inet ufi210_firewall {
     chain input {
         type filter hook input priority filter; policy accept;
         iifname "lo" accept
-        iifname != { "usb0", "wlan0" } tcp dport { 22, 5555 } counter drop
+        iifname "wwan0" tcp dport { 22, 5555 } counter drop
         iifname "wwan0" ct state established,related accept
         iifname "wwan0" counter drop
     }
