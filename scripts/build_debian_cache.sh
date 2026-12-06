@@ -884,7 +884,6 @@ WantedBy=multi-user.target
 EOF
 
 cat > "$ROOTFS/etc/dnsmasq.d/ufi210-usb.conf" <<'EOF'
-port=0
 interface=usb0
 bind-dynamic
 dhcp-range=192.168.68.2,192.168.68.10,255.255.255.0,12h
