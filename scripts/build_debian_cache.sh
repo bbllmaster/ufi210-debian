@@ -886,9 +886,9 @@ EOF
 cat > "$ROOTFS/etc/dnsmasq.d/ufi210-usb.conf" <<'EOF'
 interface=usb0
 bind-dynamic
-dhcp-range=192.168.68.2,192.168.68.10,255.255.255.0,12h
-dhcp-option=3
-dhcp-option=6
+dhcp-range=set:usb0,192.168.68.2,192.168.68.10,255.255.255.0,12h
+dhcp-option=tag:usb0,3
+dhcp-option=tag:usb0,6
 EOF
 mkdir -p "$ROOTFS/etc/systemd/system/dnsmasq.service.d"
 cat > "$ROOTFS/etc/systemd/system/dnsmasq.service.d/10-ufi210.conf" <<'EOF'
