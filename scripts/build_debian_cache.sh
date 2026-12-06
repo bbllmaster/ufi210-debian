@@ -909,8 +909,20 @@ table inet ufi210_firewall {
         iifname "wwan0" ct state established,related accept
         iifname "wwan0" counter drop
     }
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+        iifname "wlan0" oifname != "wlan0" accept
+        iifname != "wlan0" oifname "wlan0" ct state established,related accept
+    }
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        oifname "wlan0" return
+        ip saddr 192.168.69.0/24 masquerade
+    }
 }
 EOF
+install -d -m 0755 "$ROOTFS/etc/sysctl.d"
+printf 'net.ipv4.ip_forward=1\n' > "$ROOTFS/etc/sysctl.d/99-ufi210-forward.conf"
 cat > "$ROOTFS/usr/sbin/ufi210-firewall" <<'EOF'
 #!/bin/sh
 set -eu
