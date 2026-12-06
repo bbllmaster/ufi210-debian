@@ -1,0 +1,12 @@
+[Unit]
+Description=UFI210 USB host with boot delay and device check
+After=multi-user.target ufi210-wcnss.service
+Wants=ufi210-wcnss.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/ufi210-usb-host auto
+
+[Install]
+WantedBy=multi-user.target
