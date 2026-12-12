@@ -1,0 +1,1 @@
+dpkg-deb: error: package name has characters that aren't lowercase alphanums or '-+.'
