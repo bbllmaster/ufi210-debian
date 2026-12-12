@@ -5,7 +5,8 @@
 #   scripts/build_kernel_deb.sh --boot <boot.img> --variant server|normal \
 #       --target jz04_v21 --version 7.0.0-msm8909-1 --output out/deb
 #
-# 产物：<output>/ufi210-kernel-image[-server]_<version>_armhf.deb
+# 产物：<output>/ufi210-<target>-kernel-image[-n-modem-gps]_<version>_armhf.deb
+# server = 不带 modem/GPS 的省内存版；normal = 带 modem/GPS。
 set -euo pipefail
 export LC_ALL=C.UTF-8
 
@@ -38,9 +39,10 @@ if [[ "$VARIANT" == "normal" ]] \
     exit 1
 fi
 
+SLUG="${TARGET//-/_}"
 case "$VARIANT" in
-    server) PKG=ufi210-kernel-image-server; OTHER_PKG=ufi210-kernel-image ;;
-    normal) PKG=ufi210-kernel-image; OTHER_PKG=ufi210-kernel-image-server ;;
+    server) PKG="ufi210-$SLUG-kernel-image-n-modem-gps"; OTHER_PKG="ufi210-$SLUG-kernel-image" ;;
+    normal) PKG="ufi210-$SLUG-kernel-image"; OTHER_PKG="ufi210-$SLUG-kernel-image-n-modem-gps" ;;
     *) echo "variant 只能是 server 或 normal" >&2; exit 2 ;;
 esac
 
