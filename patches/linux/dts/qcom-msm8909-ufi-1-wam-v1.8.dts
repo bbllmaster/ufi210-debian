@@ -41,7 +41,7 @@
 
 &usb {
 	extcon = <&pm8909_usbin>;
-	dr_mode = "peripheral";
+	dr_mode = "otg";
 	status = "okay";
 };
 
