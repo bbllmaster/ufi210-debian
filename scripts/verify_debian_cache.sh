@@ -761,7 +761,7 @@ tar -tJf "$ROOTFS_TARBALL" > "$tmp_dir/rootfs-files.txt"
 mkdir -p "$tmp_dir/rootfs-meta"
 tar -C "$tmp_dir/rootfs-meta" -xJf "$ROOTFS_TARBALL" \
     ./etc/resolv.conf ./etc/apt ./etc/NetworkManager/system-connections ./usr/local/bin/nmtui \
-    ./data/local/tmp
+    ./etc/systemd/system/ModemManager.service.d ./opt/mm120 ./data/local/tmp
 [[ -L "$tmp_dir/rootfs-meta/etc/resolv.conf" ]] \
     || die "rootfs 的 /etc/resolv.conf 不是符号链接"
 [[ "$(readlink "$tmp_dir/rootfs-meta/etc/resolv.conf")" == "/run/NetworkManager/resolv.conf" ]] \

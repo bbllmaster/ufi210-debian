@@ -39,7 +39,7 @@ if [[ "$VARIANT" == "normal" ]] \
     exit 1
 fi
 
-SLUG="${TARGET//-/_}"
+SLUG="$TARGET"
 case "$VARIANT" in
     server) PKG="ufi210-$SLUG-kernel-image-n-modem-gps"; OTHER_PKG="ufi210-$SLUG-kernel-image" ;;
     normal) PKG="ufi210-$SLUG-kernel-image"; OTHER_PKG="ufi210-$SLUG-kernel-image-n-modem-gps" ;;
